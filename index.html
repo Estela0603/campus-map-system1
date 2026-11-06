@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>校园课程地图导览系统</title>
+<style>
+:root{
+  --bg:#f2f5fb;
+  --card:#ffffff;
+  --text:#1b2338;
+  --muted:#6f7a94;
+  --line:#e6eaf3;
+  --brand:#4f46e5;
+  --brand-soft:#eef0ff;
+  --brand2:#0ea5b7;
+  --ok:#10b981;
+  --ok-soft:#e7f8f1;
+  --warn:#f59e0b;
+  --warn-soft:#fff5e3;
+  --danger:#ef4444;
+  --danger-soft:#fdecec;
+  --radius:16px;
+  --shadow:0 6px 24px rgba(27,35,56,.07);
+  --shadow-lg:0 18px 48px rgba(27,35,56,.16);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none}
+.icon{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- 顶部栏 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(120deg,#4f46e5,#0ea5b7);
+  color:#fff;
+  padding:12px 20px;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  box-shadow:0 4px 18px rgba(79,70,229,.25);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.3px}
+.brand .logo{
+  width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.18);
+  display:grid;place-items:center;font-size:17px;
+}
+.topbar .spacer{flex:1}
+.userbox{display:flex;align-items:center;gap:8px;font-size:13px}
+.userbox .avatar{
+  width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);
+  display:grid;place-items:center;font-size:13px;font-weight:600;
+}
+.rolebadge{
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;
+  border-radius:999px;padding:5px 15px;font-size:13px;font-weight:700;letter-spacing:1px;
+}
+.ghost-btn{
+  color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:999px;
+  padding:5px 13px;font-size:13px;transition:.18s;
+}
+.ghost-btn:hover{background:rgba(255,255,255,.16)}
+.ghost-btn.danger{border-color:rgba(255,130,130,.6);color:#ffdcdc}
+.ghost-btn.danger:hover{background:rgba(255,86,86,.28)}
+.day-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.day-chip{
+  cursor:pointer;border:1px solid #dcdff0;border-radius:999px;
+  padding:3px 12px;font-size:12.5px;background:#fff;color:#3c4257;transition:.15s;
+}
+.day-chip:hover{border-color:#4f46e5;color:#4f46e5}
+
+/* ---------- 布局 ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:14px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+
+/* ---------- 校徽角标（各页面右上角，统一尺寸） ---------- */
+.view-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.view-head .tabs{flex:1;min-width:0;margin-bottom:0}
+.campus-badge{
+  display:block;height:48px;width:auto;flex:none;object-fit:contain;
+  mix-blend-mode:multiply;cursor:pointer;transition:transform .18s ease;
+}
+.campus-badge:hover{transform:scale(1.08)}
+.campus-badge:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:8px}
+#gate .campus-badge{
+  position:absolute;top:18px;right:18px;box-sizing:content-box;
+  background:#fff;border-radius:12px;padding:5px;
+  box-shadow:0 8px 22px rgba(0,0,0,.18);
+  mix-blend-mode:normal;
+}
+@media (max-width:720px){
+  .campus-badge{height:38px}
+  #gate .campus-badge{top:12px;right:12px}
+}
+.tab{
+  white-space:nowrap;padding:9px 16px;border-radius:999px;background:#fff;
+  border:1px solid var(--line);color:var(--muted);font-weight:600;font-size:14px;
+  display:flex;align-items:center;gap:7px;transition:.18s;
+}
+.tab:hover{color:var(--brand);border-color:#cdd2ff}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.3)}
+.view{display:none;animation:fade .22s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pad{padding:18px}
+.mb14{margin-bottom:14px}
+.mb10{margin-bottom:10px}
+h2.title{font-size:17px;margin:0 0 4px;font-weight:700}
+p.sub{margin:0;color:var(--muted);font-size:13px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.spacer{flex:1}
+
+.btn{
+  background:var(--brand);color:#fff;padding:9px 18px;border-radius:10px;font-weight:600;font-size:14px;
+  display:inline-flex;align-items:center;gap:7px;transition:.18s;border:1px solid transparent;
+}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn.sec{background:#fff;color:var(--text);border-color:var(--line)}
+.btn.sec:hover{border-color:#c9cfdf;background:#fafbff}
+.btn.danger{background:var(--danger)}
+.btn.ok{background:var(--ok)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---------- 日期切换 ---------- */
+.daybar{display:flex;gap:6px;overflow-x:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:999px;scrollbar-width:none}
+.daybar::-webkit-scrollbar{display:none}
+.daybar button{
+  padding:7px 15px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;transition:.18s;
+}
+.daybar button:hover{background:var(--brand-soft);color:var(--brand)}
+.daybar button.on{background:var(--brand);color:#fff}
+.daybar button.today::after{content:"今天";font-size:10px;margin-left:5px;opacity:.75}
+
+/* ---------- 地图 ---------- */
+.map-wrap{position:relative;width:100%;background:#eaf1ea}
+.map-svg{display:block;width:100%;height:auto;border-radius:var(--radius)}
+.map-float{position:absolute;inset:0;pointer-events:none}
+.bld{cursor:pointer;transition:.18s}
+.bld rect.bld-box{transition:.18s}
+.bld:hover rect.bld-box{filter:brightness(1.06)}
+.bld.sel rect.bld-box{stroke:var(--brand);stroke-width:3}
+.bld.has-class rect.bld-box{stroke-width:2.5}
+
+.fstack{
+  position:absolute;pointer-events:auto;
+  display:flex;flex-direction:column;gap:6px;align-items:stretch;
+  width:132px;transform:translate(-50%,-100%);margin-top:-10px;
+}
+.fstack.below{transform:translate(-50%,0);margin-top:10px}
+.fcard{
+  background:#fff;border-radius:11px;padding:7px 10px;
+  box-shadow:0 6px 18px rgba(27,35,56,.18);
+  border-left:4px solid var(--brand);
+  cursor:pointer;transition:.16s;
+}
+.fcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(27,35,56,.24)}
+.fcard .fc-name{font-size:12.5px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard .fc-time{font-size:11px;color:var(--muted);margin-top:1px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:12px}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block;margin-right:5px;vertical-align:-1px}
+
+/* ---------- 提示条 ---------- */
+.notice{
+  display:flex;gap:10px;align-items:flex-start;
+  border-radius:12px;padding:11px 14px;font-size:13.5px;line-height:1.55;
+}
+.notice.warn{background:var(--warn-soft);color:#8a5b00;border:1px solid #f6dfae}
+.notice.ok{background:var(--ok-soft);color:#067a55;border:1px solid #bdeada}
+.notice .icon{margin-top:2px}
+
+/* ---------- 课程卡 ---------- */
+.week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.wcol{background:#fafbff;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:120px}
+.wcol.on{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 2px rgba(79,70,229,.14)}
+.wcol h4{margin:0 0 8px;font-size:13px;text-align:center;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:4px}
+.wcol.on h4{color:var(--brand)}
+.ccard{
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 9px;margin-bottom:8px;
+  border-left:4px solid var(--brand);position:relative;
+}
+.ccard .cname{font-weight:700;font-size:13.5px;line-height:1.35}
+.ccard .cmeta{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.ccard .del{
+  position:absolute;top:5px;right:5px;color:#c3c9d8;padding:3px;border-radius:6px;transition:.16s;
+}
+.ccard .del:hover{color:var(--danger);background:var(--danger-soft)}
+.ccard.bad{border-left-color:var(--warn);background:#fffdf7}
+.badge{
+  display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;
+  background:var(--brand-soft);color:var(--brand);
+}
+.badge.warn{background:var(--warn-soft);color:#8a5b00}
+.badge.ok{background:var(--ok-soft);color:#067a55}
+.badge.danger{background:var(--danger-soft);color:#c22f2f}
+.badge.grey{background:#f0f2f7;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);font-size:13px;padding:26px 10px}
+
+/* ---------- 表单 ---------- */
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1/-1}
+.field label{font-size:13px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcff;
+  outline:none;transition:.16s;width:100%;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.field textarea{resize:vertical;min-height:88px;line-height:1.6}
+.ai-line{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:6px;flex-wrap:wrap}
+
+/* ---------- 列表 ---------- */
+.item{
+  border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px;background:#fff;
+}
+.item .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.item .who{font-weight:700;font-size:14.5px}
+.item .body{font-size:13.5px;color:#46506b;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.item .meta{font-size:12px;color:var(--muted);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}
+
+/* ---------- 弹窗 ---------- */
+.mask{
+  position:fixed;inset:0;background:rgba(20,26,44,.5);backdrop-filter:blur(3px);
+  display:none;align-items:center;justify-content:center;z-index:80;padding:18px;
+}
+.mask.on{display:flex}
+/* 身份选择页(z-index:100)之上显示的姓名输入弹窗 */
+.mask.above-gate{z-index:110}
+.mask.above-gate .modal{max-width:420px}
+.modal{
+  background:#fff;border-radius:18px;box-shadow:var(--shadow-lg);
+  width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;
+  animation:pop .2s ease;
+}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.modal header{
+  padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;
+}
+.modal header h3{margin:0;font-size:16.5px;font-weight:700}
+.modal header .x{margin-left:auto;color:var(--muted);padding:6px;border-radius:8px}
+.modal header .x:hover{background:#f1f3f9;color:var(--text)}
+.modal .mbody{padding:18px;overflow-y:auto}
+.modal footer{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:120;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{
+  background:#1b2338;color:#fff;padding:10px 18px;border-radius:999px;font-size:13.5px;font-weight:600;
+  box-shadow:0 10px 30px rgba(0,0,0,.22);animation:tin .2s ease;
+}
+.toast.ok{background:var(--ok)}
+.toast.warn{background:var(--warn)}
+.toast.danger{background:var(--danger)}
+body.gated{overflow:hidden}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ---------- 入场页 ---------- */
+#gate{
+  position:fixed;inset:0;z-index:100;
+  background:linear-gradient(135deg,#4f46e5,#0ea5b7);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.gate-box{width:100%;max-width:660px}
+.gate-box h1{color:#fff;font-size:26px;margin:0 0 6px;text-align:center;font-weight:800;letter-spacing:.5px}
+.gate-box p.gs{color:rgba(255,255,255,.85);text-align:center;margin:0 0 22px;font-size:14px}
+.gate-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gcard{
+  background:#fff;border-radius:16px;padding:20px;text-align:center;transition:.2s;border:2px solid transparent;
+}
+.gcard:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(0,0,0,.18);border-color:var(--brand)}
+.gcard .gi{width:46px;height:46px;border-radius:13px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin:0 auto 10px;font-size:22px}
+.gcard h3{margin:0 0 4px;font-size:16px}
+.gcard p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
+
+/* ---------- 移动端 ---------- */
+@media (max-width:820px){
+  .week-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  body{font-size:14.5px}
+  .topbar{padding:10px 14px}
+  .brand{font-size:15.5px}
+  .wrap{padding:14px 12px 70px}
+  .pad{padding:14px}
+  .form-grid{grid-template-columns:1fr}
+  .gate-cards{grid-template-columns:1fr}
+  .fstack{width:104px}
+  .fcard{padding:5px 7px;border-left-width:3px}
+  .fcard .fc-name{font-size:11px}
+  .fcard .fc-time{font-size:9.5px}
+  .modal{max-height:92vh}
+  .btn{padding:10px 16px}
+}
+
+/* ---------- 深色模式：6:00-18:00 自动浅色，其余自动深色；点校徽可手动切换 ---------- */
+body.dark{
+  --bg:#0e1522;
+  --card:#1a2434;
+  --text:#e9eefb;
+  --muted:#9dabc5;
+  --line:#2c3a52;
+  --brand:#7d74ff;
+  --brand-soft:#282d52;
+  --ok-soft:#15392f;
+  --warn-soft:#3b2d13;
+  --danger-soft:#3d1e26;
+  --shadow:0 6px 24px rgba(0,0,0,.38);
+  --shadow-lg:0 18px 48px rgba(0,0,0,.62);
+}
+body.dark .topbar{background:linear-gradient(120deg,#2b256f,#0a5665);box-shadow:0 4px 18px rgba(0,0,0,.42)}
+body.dark #gate{background:linear-gradient(135deg,#231e5b,#0a4857)}
+body.dark .tab,
+body.dark .day-chip,
+body.dark .daybar,
+body.dark .gcard,
+body.dark .modal,
+body.dark .item,
+body.dark .ccard,
+body.dark .fcard,
+body.dark .btn.sec:not(.danger):not(.ok){background:var(--card);color:var(--text)}
+body.dark .day-chip,
+body.dark .daybar,
+body.dark .btn.sec{border-color:var(--line)}
+body.dark .btn.sec:not(.danger):not(.ok):hover{background:#222e44;border-color:#3d4d6b}
+body.dark .day-chip:hover{border-color:var(--brand);color:var(--brand)}
+body.dark .wcol{background:#151f30}
+body.dark .wcol.on{background:var(--brand-soft)}
+body.dark .ccard.bad{background:#332a1b}
+body.dark .badge.grey{background:#28344a;color:var(--muted)}
+body.dark .badge.warn{color:#ffca7d}
+body.dark .badge.ok{color:#74e2b8}
+body.dark .badge.danger{color:#ff9d9d}
+body.dark .notice.warn{color:#ffd08d;border-color:#58431c}
+body.dark .notice.ok{color:#84e5c0;border-color:#205a49}
+body.dark .item .body{color:#c5d0e6}
+body.dark .modal header .x:hover{background:#28344a;color:var(--text)}
+body.dark .field input,
+body.dark .field select,
+body.dark .field textarea{background:#131d2d;border-color:var(--line)}
+body.dark .field input:focus,
+body.dark .field select:focus,
+body.dark .field textarea:focus{background:#1a2740}
+body.dark .field input::placeholder,
+body.dark .field textarea::placeholder{color:#71809c}
+body.dark #note-filter{background:#131d2d !important;color:var(--text) !important}
+body.dark select option{background:var(--card);color:var(--text)}
+body.dark .btn.danger{background:var(--danger);color:#fff}
+body.dark .btn.ok{background:var(--ok);color:#fff}
+body.dark .gcard h3{color:var(--text)}
+body.dark .gcard .gi{background:var(--brand-soft);color:var(--brand)}
+body.dark .gcard:hover{border-color:var(--brand)}
+body.dark .map-wrap{background:#111b22}
+body.dark .map-svg{filter:invert(1) hue-rotate(180deg) brightness(.8) saturate(.8)}
+body.dark .fcard{box-shadow:0 6px 18px rgba(0,0,0,.55)}
+body.dark .fcard:hover{box-shadow:0 10px 24px rgba(0,0,0,.68)}
+body.dark .legend i{filter:brightness(.82)}
+body.dark .mask{background:rgba(3,7,14,.68)}
+/* 深底上不能用正片叠底，换成白色小底衬保证校徽清晰 */
+body.dark .campus-badge{
+  mix-blend-mode:normal;box-sizing:content-box;
+  background:#fff;border-radius:12px;padding:5px;
+  box-shadow:0 6px 18px rgba(0,0,0,.4);
+}
+/* 切换时颜色平滑过渡 */
+body,.card,.tab,.daybar,.item,.ccard,.wcol,.modal{
+  transition:background-color .28s ease,color .28s ease,border-color .28s ease;
+}
+</style>
+</head>
+<body>
+<script>
+/* 先按当前时间应用主题，避免夜间打开时先闪一下浅色 */
+(function(){
+  var h = new Date().getHours();
+  var mode = (h >= 6 && h < 18) ? 'light' : 'dark';
+  try{
+    var o = JSON.parse(localStorage.getItem('campus_map_theme_v1') || 'null');
+    if(o && o.until > Date.now() && (o.mode === 'light' || o.mode === 'dark')) mode = o.mode;
+  }catch(e){}
+  if(mode === 'dark') document.body.classList.add('dark');
+})();
+</script>
+
+<!-- 图标库 -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v12l-6 3-6-3-6 3z"/><path d="M9 3v12M15 6v12"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-leave" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-magic" viewBox="0 0 24 24"><path d="M4 20 16 8"/><path d="M14 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><path d="M18 14l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.5 7-11a7 7 0 1 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+</svg>
+
+<!-- 入场角色选择 -->
+<div id="gate">
+  <img class="campus-badge" src="sztu-logo.png" alt="深圳技术大学校徽">
+  <div class="gate-box">
+    <h1>校园课程地图导览系统</h1>
+    <p class="gs">深圳技术大学 · 课程地图与课表导览（本地演示版）</p>
+    <div class="gate-cards">
+      <button class="gcard" data-act="enter" data-role="student">
+        <span class="gi"><svg class="icon" style="width:24px;height:24px"><use href="#i-user"/></svg></span>
+        <h3>我是学生</h3>
+        <p>查看地图与当日课程、管理课表、提交请假、记录学习笔记</p>
+      </button>
+      <button class="gcard" data-act="enter" data-role="teacher">
+        <span class="gi"><svg class="icon" style="width:24px;height:24px"><use href="#i-check"/></svg></span>
+        <h3>我是老师</h3>
+        <p>查看学生提交的请假申请，并进行批准或驳回</p>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 顶部栏 -->
+<header class="topbar" id="topbar">
+  <div class="brand">
+    <span class="logo"><svg class="icon"><use href="#i-map"/></svg></span>
+    <span>校园课程地图导览</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="userbox">
+    <span class="avatar" id="avatar">学</span>
+    <span id="uname">同学</span>
+  </div>
+  <span class="rolebadge" id="rolebadge">学生端</span>
+  <button class="ghost-btn" data-act="relock">切换身份</button>
+  <button class="ghost-btn danger" data-act="logout">退出</button>
+</header>
+
+<div class="wrap">
+  <div class="view-head">
+    <nav class="tabs" id="tabs"></nav>
+    <img class="campus-badge" src="sztu-logo.png" alt="深圳技术大学校徽">
+  </div>
+
+  <!-- ============ 地图 ============ -->
+  <section class="view on" id="view-map">
+    <div class="card pad mb14">
+      <div class="row mb10">
+        <div>
+          <h2 class="title">校园地图 · 当日课程</h2>
+          <p class="sub" id="map-sub">今天有 N 门课</p>
+        </div>
+        <div class="spacer"></div>
+      </div>
+      <div class="daybar" id="daybar-map"></div>
+    </div>
+
+    <div class="card pad mb14">
+      <div class="map-wrap">
+        <svg class="map-svg" viewBox="0 0 1000 760" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gGrass" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#dff0dc"/><stop offset="1" stop-color="#cfe8d4"/>
+            </linearGradient>
+            <linearGradient id="gWater" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#bfe3f5"/><stop offset="1" stop-color="#a5d5ee"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 底色 -->
+          <rect x="0" y="0" width="1000" height="760" fill="url(#gGrass)"/>
+
+          <!-- 淡水河（西北侧） -->
+          <path d="M0 55 C 120 40, 220 85, 330 62 C 380 52, 420 60, 470 66" fill="none" stroke="url(#gWater)" stroke-width="34" stroke-linecap="round"/>
+          <text x="70" y="105" font-size="15" fill="#4a7f9c" font-weight="600">淡水河</text>
+
+          <!-- 绿地与公园 -->
+          <rect x="35" y="120" width="170" height="90" rx="18" fill="#d5e9d2"/>
+          <text x="120" y="158" text-anchor="middle" font-size="12.5" fill="#7d9c78" font-weight="600">隔水生态</text>
+          <text x="120" y="176" text-anchor="middle" font-size="12.5" fill="#7d9c78" font-weight="600">海绵示范区</text>
+          <rect x="755" y="275" width="210" height="145" rx="20" fill="#d5e9d2"/>
+          <text x="860" y="352" text-anchor="middle" font-size="15" fill="#7d9c78" font-weight="600">团心公园</text>
+          <rect x="700" y="650" width="265" height="70" rx="18" fill="#d5e9d2"/>
+          <text x="832" y="692" text-anchor="middle" font-size="15" fill="#7d9c78" font-weight="600">田头山</text>
+          <rect x="495" y="150" width="180" height="100" rx="14" fill="#e3e9df"/>
+          <text x="585" y="196" text-anchor="middle" font-size="13" fill="#9aa694" font-weight="600">竹韵花园</text>
+
+          <!-- 小湖（B 区南侧） -->
+          <ellipse cx="150" cy="565" rx="48" ry="30" fill="url(#gWater)"/>
+          <text x="150" y="571" text-anchor="middle" font-size="14" fill="#4a7f9c" font-weight="600">湖</text>
+
+          <!-- 道路 -->
+          <g stroke="#ffffff" stroke-linecap="round">
+            <path d="M470 128 V 722" stroke-width="26"/>
+            <path d="M70 460 H 950" stroke-width="26"/>
+            <path d="M70 130 H 950" stroke-width="14"/>
+            <path d="M70 300 H 950" stroke-width="14"/>
+            <path d="M230 300 V 722" stroke-width="14"/>
+            <path d="M715 130 V 722" stroke-width="14"/>
+            <path d="M0 740 H 1000" stroke-width="26"/>
+          </g>
+          <g stroke="#e2e8df" stroke-width="2" stroke-dasharray="10 12">
+            <path d="M470 128 V 722"/><path d="M70 460 H 950"/>
+          </g>
+          <text x="80" y="726" font-size="13" fill="#a8b0a0" font-weight="600">聚龙路</text>
+
+          <!-- 南门 -->
+          <g>
+            <rect x="418" y="688" width="110" height="30" rx="8" fill="#ffffff" stroke="#c8d6c4" stroke-width="2"/>
+            <text x="473" y="709" text-anchor="middle" font-size="15" fill="#5a7a56" font-weight="700">学校南门</text>
+          </g>
+
+          <!-- 地铁站 -->
+          <g>
+            <rect x="497" y="606" width="172" height="48" rx="10" fill="#ffffff" stroke="#b9c4f2" stroke-width="2"/>
+            <text x="583" y="627" text-anchor="middle" font-size="13" fill="#3b4ba8" font-weight="700">技术大学地铁站</text>
+            <text x="583" y="645" text-anchor="middle" font-size="11.5" fill="#6f7ad0" font-weight="600">D 口 · 地铁 16 号线</text>
+          </g>
+
+          <!-- 指北针 -->
+          <g transform="translate(930,72)">
+            <circle r="24" fill="#ffffff" stroke="#c8d6c4" stroke-width="2"/>
+            <path d="M0 -15 L6.5 7.5 L0 2 L-6.5 7.5 Z" fill="#4f46e5"/>
+            <text y="20" text-anchor="middle" font-size="11.5" fill="#5a7a56" font-weight="700">N</text>
+          </g>
+
+          <!-- 区域名 -->
+          <text x="100" y="262" font-size="15" fill="#7d9c78" font-weight="600">B 区</text>
+          <text x="355" y="312" font-size="15" fill="#7d9c78" font-weight="600">C 区</text>
+          <text x="665" y="345" font-size="15" fill="#7d9c78" font-weight="600">D 区</text>
+          <text x="75" y="660" font-size="15" fill="#7d9c78" font-weight="600">A 区</text>
+          <text x="730" y="210" font-size="15" fill="#7d9c78" font-weight="600">E 区</text>
+
+          <!-- 建筑层（由 JS 渲染） -->
+          <g id="buildings-layer"></g>
+        </svg>
+        <div class="map-float" id="map-float"></div>
+      </div>
+
+      <div class="legend">
+        <span><i style="background:#c7d2fe"></i>教学楼</span>
+        <span><i style="background:#a5e8d8"></i>图书馆</span>
+        <span><i style="background:#dbeafe"></i>行政与公共服务</span>
+        <span><i style="background:#ede9fe"></i>会堂</span>
+        <span><i style="background:#fed7aa"></i>体育馆</span>
+        <span><i style="background:#fde68a"></i>餐厅</span>
+        <span><i style="background:#fbcfe8"></i>宿舍</span>
+      </div>
+    </div>
+
+    <div id="map-warn"></div>
+
+    <div class="card pad">
+      <h2 class="title">今天课程一览</h2>
+      <p class="sub" id="list-sub">按时间排序</p>
+      <div id="day-list" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ============ 课表 ============ -->
+  <section class="view" id="view-schedule">
+    <div class="card pad mb14">
+      <div class="row">
+        <div>
+          <h2 class="title">我的课表</h2>
+          <p class="sub">共 <b id="course-count">0</b> 门课 · 数据保存在本机浏览器</p>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn" data-act="add-course"><svg class="icon"><use href="#i-plus"/></svg>添加课程</button>
+      </div>
+    </div>
+
+    <div class="card pad mb14">
+      <div class="daybar" id="daybar-sch"></div>
+      <div class="week-grid" id="week-grid" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card pad">
+      <h2 class="title">数据备份</h2>
+      <p class="sub">清理浏览器缓存会丢失数据，建议定期导出备份</p>
+      <div class="row" style="margin-top:12px">
+        <button class="btn sec" data-act="export"><svg class="icon"><use href="#i-export"/></svg>导出备份</button>
+        <button class="btn sec" data-act="import">导入备份</button>
+        <button class="btn sec" data-act="reset-sample">恢复示例数据</button>
+        <button class="btn sec danger" data-act="clear-all">清空全部数据</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <!-- ============ 请假 ============ -->
+  <section class="view" id="view-leave">
+    <div class="card pad mb14">
+      <h2 class="title">向老师请假</h2>
+      <p class="sub">填写后提交，由教师在审批端处理；事由可用 AI 润色</p>
+      <form id="leave-form" style="margin-top:14px">
+        <div class="form-grid">
+          <div class="field">
+            <label for="lv-teacher">任课老师（必填）</label>
+            <input id="lv-teacher" name="teacher" list="teacher-list" placeholder="如：张老师" required>
+            <datalist id="teacher-list"></datalist>
+          </div>
+          <div class="field">
+            <label for="lv-course">关联课程（必选）</label>
+            <select id="lv-course" name="courseId" required>
+              <option value="">请选择课程</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lv-type">请假类型</label>
+            <select id="lv-type" name="type">
+              <option>事假</option><option>病假</option><option>公假</option><option>其他</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lv-date">请假日期</label>
+            <input id="lv-date" name="date" type="date" required>
+            <div class="day-chips" id="lv-daychips"></div>
+          </div>
+          <div class="field">
+            <label for="lv-p1">起始节次</label>
+            <select id="lv-p1" name="p1"></select>
+          </div>
+          <div class="field">
+            <label for="lv-p2">结束节次</label>
+            <select id="lv-p2" name="p2"></select>
+          </div>
+          <div class="field full">
+            <label for="lv-reason">请假事由</label>
+            <textarea id="lv-reason" name="reason" placeholder="如：明天家里有点事，想请个假去医院看看"></textarea>
+            <div class="ai-line">
+              <span class="sub" id="ai-tip">本地规则润色</span>
+              <button type="button" class="btn sec sm" data-act="ai-config" title="接入大模型接口">⚙ 配置</button>
+              <button type="button" class="btn sec sm" data-act="polish">
+                <svg class="icon"><use href="#i-magic"/></svg>AI 润色
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="row end" style="margin-top:16px">
+          <button type="button" class="btn sec" data-act="reset-leave">重填</button>
+          <button type="submit" class="btn"><svg class="icon"><use href="#i-leave"/></svg>提交申请</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card pad">
+      <h2 class="title">我的请假申请</h2>
+      <p class="sub">提交后状态为「待审批」，教师审批后显示最终结果</p>
+      <div id="leave-list" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ============ 笔记 ============ -->
+  <section class="view" id="view-notes">
+    <div class="card pad mb14">
+      <h2 class="title">学习记事本</h2>
+      <p class="sub">按课程记录上课目标、待办事项、作业等，保存在本机浏览器</p>
+      <form id="note-form" style="margin-top:14px">
+        <div class="form-grid">
+          <div class="field">
+            <label for="nt-course">所属课程</label>
+            <select id="nt-course" name="courseId">
+              <option value="">自由记录（不属于任何课程）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="nt-type">记录类型</label>
+            <select id="nt-type" name="type">
+              <option>上课目标</option><option>待办事项</option><option>作业</option><option>课后总结</option><option>其他</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="nt-date">日期</label>
+            <input id="nt-date" name="date" type="date" required>
+          </div>
+          <div class="field full">
+            <label for="nt-content">记录内容</label>
+            <textarea id="nt-content" name="content" placeholder="如：完成第三章习题 1-5，复习线性方程组解法" required></textarea>
+          </div>
+        </div>
+        <div class="row end" style="margin-top:16px">
+          <button type="button" class="btn sec" data-act="reset-note">重填</button>
+          <button type="submit" class="btn"><svg class="icon"><use href="#i-note"/></svg>保存记录</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card pad">
+      <div class="row">
+        <h2 class="title">我的记录</h2>
+        <div class="spacer"></div>
+        <select id="note-filter" style="border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:#fbfcff">
+          <option value="">全部课程</option>
+        </select>
+      </div>
+      <div id="note-list" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ============ 教师审批 ============ -->
+  <section class="view" id="view-approval">
+    <div class="card pad mb14">
+      <div class="row">
+        <div>
+          <h2 class="title">请假审批（教师端）</h2>
+          <p class="sub">仅处理学生提交的请假申请，共 <b id="leave-total">0</b> 条，待审批 <b id="leave-pending">0</b> 条</p>
+        </div>
+        <div class="spacer"></div>
+      </div>
+    </div>
+    <div class="card pad">
+      <h2 class="title" style="margin-bottom:12px">待审批</h2>
+      <div id="appr-pending"></div>
+    </div>
+    <div class="card pad" style="margin-top:14px">
+      <h2 class="title" style="margin-bottom:12px">已处理</h2>
+      <div id="appr-done"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 弹窗 -->
+<div class="mask" id="mask">
+  <div class="modal" role="dialog" aria-modal="true">
+    <header>
+      <h3 id="m-title">标题</h3>
+      <button class="x" data-act="close-modal" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="mbody" id="m-body"></div>
+    <footer id="m-foot"></footer>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   0. 常量与工具
+   ========================================================= */
+var STORE_KEY = 'campus_map_timetable_v1';
+var DAY_NAMES = ['周一','周二','周三','周四','周五','周六','周日'];
+var MAP_W = 1000, MAP_H = 760;
+
+/* 建筑坐标：按深圳技术大学真实地图校准（北在上）。
+   想微调地图，只改这里即可（x/y/w/h 为地图 1000x760 坐标系） */
+var DEFAULT_BUILDINGS = [
+  { id:'C5',  short:'C5',    name:'C5 公共教学楼',       sub:'公共教学楼',     x:260, y:170, w:190, h:105, tone:'teach'   },
+  { id:'C3',  short:'C3',    name:'C3 行政与公共服务楼', sub:'行政与公共服务', x:260, y:330, w:180, h:100, tone:'admin'   },
+  { id:'C4',  short:'C4',    name:'C4 会堂',            sub:'会堂',          x:495, y:330, w:135, h:100, tone:'hall'    },
+  { id:'C00', short:'C00',   name:'C00 餐厅',           sub:'餐厅',          x:110, y:355, w:125, h:88,  tone:'canteen' },
+  { id:'C2',  short:'C2',    name:'C2 图书馆',          sub:'图书馆',         x:280, y:490, w:180, h:110, tone:'lib'     },
+  { id:'D1',  short:'D1',    name:'D1 教学楼',          sub:'教学楼',         x:545, y:480, w:155, h:110, tone:'teach'   },
+  { id:'D2',  short:'D2',    name:'D2 体育馆',          sub:'体育馆',         x:745, y:480, w:185, h:130, tone:'gym'     },
+  { id:'A1',  short:'A1',    name:'A1 宿舍（南区）',     sub:'学生宿舍',       x:130, y:615, w:185, h:100, tone:'dorm'    },
+  { id:'E23', short:'E2/E3', name:'E2/E3 宿舍（北区）',  sub:'学生宿舍(北区)', x:790, y:140, w:160, h:115, tone:'dorm'    }
+];
+
+/* 旧版建筑 id 迁移：避免老数据里的课程找不到楼 */
+var BUILDING_MIGRATE = { CAN:'C00', DOR:'A1', ADM:'C3' };
+
+var TONE = {
+  teach:  { fill:'#c7d2fe', stroke:'#8ea2f5', text:'#33308f' },
+  lib:    { fill:'#a5e8d8', stroke:'#63cbb4', text:'#135c4c' },
+  admin:  { fill:'#dbeafe', stroke:'#8fbcfa', text:'#1c4f96' },
+  hall:   { fill:'#ede9fe', stroke:'#b9a8f5', text:'#5b3fa8' },
+  gym:    { fill:'#fed7aa', stroke:'#eda45c', text:'#8a4b0c' },
+  canteen:{ fill:'#fde68a', stroke:'#e5b53f', text:'#7a5206' },
+  dorm:   { fill:'#fbcfe8', stroke:'#ef9bc9', text:'#8e2c66' }
+};
+
+function uid(){ return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+  });
+}
+function $(id){ return document.getElementById(id); }
+function todayDay(){ var d = new Date().getDay(); return d === 0 ? 7 : d; }
+function todayISO(){
+  var d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+}
+function periodText(p1, p2){ return p1 === p2 ? ('第 ' + p1 + ' 节') : ('第 ' + p1 + '-' + p2 + ' 节'); }
+
+/* =========================================================
+   1. 状态与存储
+   ========================================================= */
+var state = null;
+var curView = 'map';
+var selBuilding = null;
+
+/* 真实课表（2026-2026-1 学期第 9 周，按截图导入；节次时间见下） */
+/* 节次参考：1-2节 08:30-09:55 | 3-4节 10:15-11:40 | 3-5节 10:15-12:25
+             6-7节 14:00-15:25    | 8-9节 15:45-17:10 | 12-13节 19:00-20:20 */
+function sampleCourses(){
+  return [
+    /* 周一 */
+    { id:uid(), name:'高等数学',            day:1, start:'08:30', end:'09:55', teacher:'刘珊珊', room:'C5-105',        building:'C5' },
+    { id:uid(), name:'大学英语',            day:1, start:'14:00', end:'15:25', teacher:'徐柳',   room:'C5-413',        building:'C5' },
+    { id:uid(), name:'思想道德与法治',       day:1, start:'15:45', end:'17:10', teacher:'魏冰玲', room:'C5-121',        building:'C5' },
+    /* 周二 */
+    { id:uid(), name:'线性代数',            day:2, start:'10:15', end:'12:25', teacher:'曹志强', room:'C5-122',        building:'C5' },
+    /* 周三 */
+    { id:uid(), name:'高等数学',            day:3, start:'08:30', end:'09:55', teacher:'刘珊珊', room:'C5-105',        building:'C5' },
+    { id:uid(), name:'计算机与人工智能基础', day:3, start:'10:15', end:'11:40', teacher:'肖婧',   room:'C5-101',        building:'C5' },
+    { id:uid(), name:'体育俱乐部1',          day:3, start:'14:00', end:'15:25', teacher:'陈可心', room:'D2-2楼羽毛球馆', building:'D2' },
+    { id:uid(), name:'马克思主义基本原理',    day:3, start:'15:45', end:'17:10', teacher:'谷耀宝', room:'C5-101',        building:'C5' },
+    { id:uid(), name:'AI氛围编程',           day:3, start:'19:00', end:'20:20', teacher:'郭云镝', room:'C5-466 机房',   building:'C5' },
+    /* 周四 */
+    { id:uid(), name:'计算机与人工智能基础', day:4, start:'10:15', end:'11:40', teacher:'肖婧',   room:'C5-462 机房',   building:'C5' },
+    /* 周五 */
+    { id:uid(), name:'大学英语',            day:5, start:'14:00', end:'15:25', teacher:'徐柳',   room:'C5-413',        building:'C5' }
+  ];
+}
+
+/* 课程名更正：历史数据里的旧名字自动改过来 */
+var COURSE_RENAME = { '马克思主义文学经典选读': '马克思主义基本原理' };
+/* 任课老师更正补丁：课程名 → 正确老师名（含历史错别字自动替换） */
+var TEACHER_PATCH = {
+  '思想道德与法治': '魏冰玲',
+  '马克思主义基本原理': '谷耀宝',
+  '体育俱乐部1': '陈可心'
+};
+var STALE_TEACHERS = ['陈可欣'];
+function applyCoursePatch(list){
+  if(!Array.isArray(list)) return;
+  list.forEach(function(c){
+    if(!c) return;
+    if(COURSE_RENAME[c.name]) c.name = COURSE_RENAME[c.name];
+    var fixed = TEACHER_PATCH[c.name];
+    if(fixed && (!c.teacher || STALE_TEACHERS.indexOf(c.teacher) > -1)){
+      c.teacher = fixed;
+    }
+  });
+}
+
+/* 存储结构版本（顶层 schema），与按用户隔离的数据结构对应 */
+var STORE_SCHEMA = 1;
+/* 用户数据版本（users[name].dataVersion），预留给将来补丁判断 */
+var DATA_VERSION = 3;
+function defaultState(){
+  return {
+    profile:{ name:'', role:'student' },
+    currentDay: todayDay(),
+    buildings: DEFAULT_BUILDINGS.map(function(b){ return Object.assign({}, b); }),
+    courses: [],
+    notes: [],
+    leaves: [],          /* 请假为全局数据，供教师端统一审批 */
+    users: {},           /* 每个学生独立：users[姓名] = { courses, notes, dataVersion } */
+    schema: STORE_SCHEMA
+  };
+}
+function normalize(s){
+  var d = defaultState();
+  s = s || {};
+  s.profile = Object.assign({}, d.profile, s.profile || {});
+  /* 每次加载都按当前时间展示，不沿用上次停留的星期 */
+  s.currentDay = todayDay();
+  /* 建筑坐标始终以代码里的最新校准为准 */
+  s.buildings = DEFAULT_BUILDINGS.map(function(b){ return Object.assign({}, b); });
+  s.leaves = Array.isArray(s.leaves) ? s.leaves : [];
+  s.users = (s.users && typeof s.users === 'object') ? s.users : {};
+
+  /* 兼容旧版：顶层 courses/notes 迁移进按用户名隔离的 users（以旧 profile.name 为键） */
+  if(Array.isArray(s.courses)){
+    s.courses.forEach(function(c){
+      if(c && BUILDING_MIGRATE[c.building]) c.building = BUILDING_MIGRATE[c.building];
+    });
+    if(s.courses.length){
+      var holder = (s.profile && s.profile.name) || '已导入的数据';
+      if(!s.users[holder]){
+        s.users[holder] = {
+          courses: s.courses,
+          notes: Array.isArray(s.notes) ? s.notes : [],
+          dataVersion: DATA_VERSION
+        };
+      }
+    }
+  }
+  /* 课程名与老师姓名更正每次加载都跑，保证所有已录入用户的旧数据也能同步 */
+  Object.keys(s.users).forEach(function(k){
+    applyCoursePatch(s.users[k].courses || []);
+  });
+
+  /* 运行时课程/笔记默认空（进入学生端时按用户名加载），旧版顶层数据保留以便直接导入显示 */
+  s.courses = Array.isArray(s.courses) ? s.courses : [];
+  s.notes = Array.isArray(s.notes) ? s.notes : [];
+  s.schema = STORE_SCHEMA;
+  return s;
+}
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(raw) return normalize(JSON.parse(raw));
+  }catch(e){ /* 读取失败则用默认数据 */ }
+  return defaultState();
+}
+function saveState(){
+  /* 学生端：把当前课程/笔记写回对应姓名的用户档案，实现按用户隔离 */
+  if(state.profile.role === 'student' && state.profile.name){
+    state.users[state.profile.name] = {
+      courses: state.courses || [],
+      notes: state.notes || [],
+      dataVersion: DATA_VERSION
+    };
+  }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch(e){ toast('本地存储写入失败，数据可能无法保存', 'danger'); }
+}
+
+/* =========================================================
+   2. 通用组件：Toast / 弹窗
+   ========================================================= */
+function toast(msg, type){
+  var box = $('toasts');
+  var el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function(){
+    el.style.transition = 'opacity .25s';
+    el.style.opacity = '0';
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 260);
+  }, 2600);
+}
+function openModal(title, bodyHTML, footHTML, aboveGate){
+  $('m-title').textContent = title;
+  $('m-body').innerHTML = bodyHTML;
+  $('m-foot').innerHTML = footHTML || '<button class="btn sec" data-act="close-modal">关闭</button>';
+  $('mask').classList.toggle('above-gate', !!aboveGate);
+  $('mask').classList.add('on');
+}
+function closeModal(){
+  $('mask').classList.remove('on');
+  $('mask').classList.remove('above-gate');
+}
+/* 点击「我是学生 / 我是老师」后，用页面内的姓名弹窗代替浏览器 prompt */
+function openNameModal(role){
+  var isTeacher = role === 'teacher';
+  var body =
+    '<div class="field">' +
+      '<label for="name-input">' + (isTeacher ? '您的称呼' : '您的姓名') + '</label>' +
+      '<input id="name-input" type="text" maxlength="20" autocomplete="off" ' +
+        'placeholder="' + (isTeacher ? '例如：王老师' : '例如：张三') + '" ' +
+        'value="' + (isTeacher ? '王老师' : '') + '" style="font-size:16px;padding:12px 14px">' +
+    '</div>' +
+    '<p class="sub" style="margin:10px 0 0">' +
+      (isTeacher ? '该称呼将用于教师审批端显示。' : '系统将识别并加载您的专属课表。') +
+    '</p>';
+  var foot =
+    '<button class="btn sec" data-act="close-modal">取消</button>' +
+    '<button class="btn" data-act="name-submit" data-role="' + esc(role) + '">确定</button>';
+  openModal('请输入名字：', body, foot, true);
+  setTimeout(function(){
+    var input = $('name-input');
+    if(input){ input.focus(); input.select(); }
+  }, 60);
+}
+/* 学生首次进入且未录入任何课程时，引导其去录入/导入 */
+function showNoDataModal(name){
+  var body =
+    '<div class="notice warn" style="margin:0 0 14px">' +
+      '<svg class="icon"><use href="#i-warn"/></svg>' +
+      '<div>经识别，您（<b>' + esc(name) + '</b>）未录入课程信息，请上传信息，或手动录入。</div>' +
+    '</div>' +
+    '<p class="sub" style="margin:0">您可以先：</p>' +
+    '<ul style="margin:8px 0 0;padding-left:20px;line-height:1.95">' +
+      '<li>进入「我的课表」手动添加课程</li>' +
+      '<li>或在「我的课表」页点「导入备份」上传之前导出的课表 JSON</li>' +
+    '</ul>';
+  openModal('未录入课程信息', body,
+    '<button class="btn sec" data-act="close-modal-home">稍后再说</button>' +
+    '<button class="btn" data-act="goto-schedule">去录入课程</button>');
+}
+
+/* =========================================================
+   2.5 深浅色主题：按时间自动切换，点校徽可手动切换
+   ========================================================= */
+var THEME_KEY = 'campus_map_theme_v1';
+var manualTheme = null;
+
+function autoThemeMode(){
+  var h = new Date().getHours();
+  return (h >= 6 && h < 18) ? 'light' : 'dark';
+}
+/* 手动切换保留到下一个 6:00 / 18:00，之后自动回到按时间判断 */
+function nextThemeBoundary(){
+  var now = new Date(), t = new Date(now), h = now.getHours();
+  if(h < 6) t.setHours(6, 0, 0, 0);
+  else if(h < 18) t.setHours(18, 0, 0, 0);
+  else { t.setDate(t.getDate() + 1); t.setHours(6, 0, 0, 0); }
+  return t.getTime();
+}
+function themeOverride(){
+  var o = manualTheme;
+  if(!o){
+    try{ var raw = localStorage.getItem(THEME_KEY); if(raw) o = JSON.parse(raw); }
+    catch(e){ return null; }
+  }
+  if(!o) return null;
+  if(o.until > Date.now() && (o.mode === 'light' || o.mode === 'dark')) return o.mode;
+  manualTheme = null;
+  try{ localStorage.removeItem(THEME_KEY); }catch(e){}
+  return null;
+}
+function applyTheme(){
+  var mode = themeOverride() || autoThemeMode();
+  document.body.classList.toggle('dark', mode === 'dark');
+  document.documentElement.style.setProperty('color-scheme', mode);
+  var badges = document.querySelectorAll('.campus-badge');
+  for(var i = 0; i < badges.length; i++){
+    var tip = '当前' + (mode === 'dark' ? '深色' : '浅色') + '模式 · 点击切换（6:00-18:00 自动浅色，其余自动深色）';
+    badges[i].title = tip;
+    badges[i].setAttribute('aria-label', tip);
+  }
+}
+function toggleTheme(){
+  var next = document.body.classList.contains('dark') ? 'light' : 'dark';
+  manualTheme = { mode:next, until:nextThemeBoundary() };
+  try{ localStorage.setItem(THEME_KEY, JSON.stringify(manualTheme)); }catch(e){}
+  applyTheme();
+  toast('已切换为' + (next === 'dark' ? '深色' : '浅色') + '模式', 'ok');
+}
+
+/* 两处校徽都能点击（也支持键盘 Enter / 空格）；页面开着时每分钟检查时间 */
+(function bindTheme(){
+  var badges = document.querySelectorAll('.campus-badge');
+  for(var i = 0; i < badges.length; i++){
+    badges[i].setAttribute('role', 'button');
+    badges[i].setAttribute('tabindex', '0');
+    badges[i].addEventListener('click', toggleTheme, false);
+    badges[i].addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleTheme(); }
+    }, false);
+  }
+  applyTheme();
+  setInterval(applyTheme, 60000);
+})();
+
+/* =========================================================
+   3. 数据查询
+   ========================================================= */
+function findBuilding(key){
+  if(!key) return null;
+  var k = String(key).trim().toLowerCase();
+  var list = state.buildings;
+  for(var i = 0; i < list.length; i++){
+    var b = list[i];
+    if(String(b.id).toLowerCase() === k || String(b.name).toLowerCase() === k || String(b.short).toLowerCase() === k) return b;
+  }
+  for(var j = 0; j < list.length; j++){
+    if(String(list[j].name).toLowerCase().indexOf(k) > -1) return list[j];
+  }
+  return null;
+}
+function coursesOfDay(day){
+  return state.courses
+    .filter(function(c){ return Number(c.day) === Number(day); })
+    .sort(function(a, b){ return String(a.start).localeCompare(String(b.start)); });
+}
+function dayName(day){ return DAY_NAMES[Number(day) - 1] || ''; }
+function teachers(){
+  var seen = {}, out = [];
+  state.courses.forEach(function(c){
+    if(c.teacher && !seen[c.teacher]){ seen[c.teacher] = 1; out.push(c.teacher); }
+  });
+  return out;
+}
+function courseById(id){
+  for(var i = 0; i < state.courses.length; i++){
+    if(state.courses[i].id === id) return state.courses[i];
+  }
+  return null;
+}
+/* 把「日期 + 时间」解析为 Date；date 形如 YYYY-MM-DD，time 形如 HH:MM */
+function parseDateTime(dateStr, timeStr){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
+  var t = /^(\d{1,2}):(\d{2})$/.exec(timeStr || '');
+  if(!m || !t) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(t[1]), Number(t[2]), 0);
+}
+/* 把星期几（1=周一…7=周日）换算成「本周对应那天的真实日期」 */
+function courseThisWeekDate(day){
+  var now = new Date();
+  var cur = now.getDay() === 0 ? 7 : now.getDay();
+  var diff = Number(day) - cur;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+}
+/* 最近的一个该星期几的日期（含今天；已过则取下周同一天） */
+function nextDayDate(day){
+  var now = new Date();
+  var cur = now.getDay() === 0 ? 7 : now.getDay();
+  var diff = Number(day) - cur;
+  if(diff < 0) diff += 7;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+}
+
+/* =========================================================
+   4. 渲染：顶部与导航
+   ========================================================= */
+function renderHeader(){
+  var isTeacher = state.profile.role === 'teacher';
+  $('uname').textContent = state.profile.name + (isTeacher ? '（教师）' : '（学生）');
+  $('avatar').textContent = isTeacher ? '师' : '学';
+  $('rolebadge').textContent = isTeacher ? '教师端' : '学生端';
+}
+function renderTabs(){
+  var isTeacher = state.profile.role === 'teacher';
+  var tabs = isTeacher
+    ? [{ id:'approval', label:'请假审批', icon:'i-check' }]
+    : [
+        { id:'map',      label:'校园地图', icon:'i-map'   },
+        { id:'schedule', label:'我的课表', icon:'i-cal'   },
+        { id:'leave',    label:'请假',     icon:'i-leave' },
+        { id:'notes',    label:'学习记事本', icon:'i-note' }
+      ];
+  if(isTeacher && curView !== 'approval') curView = 'approval';
+  if(!isTeacher && curView === 'approval') curView = 'map';
+
+  $('tabs').innerHTML = tabs.map(function(t){
+    return '<button class="tab' + (t.id === curView ? ' on' : '') + '" data-act="tab" data-view="' + t.id + '">' +
+      '<svg class="icon"><use href="#' + t.icon + '"/></svg>' + t.label + '</button>';
+  }).join('');
+
+  var views = ['map','schedule','leave','notes','approval'];
+  views.forEach(function(v){
+    $('view-' + v).classList.toggle('on', v === curView);
+  });
+}
+function renderDaybars(){
+  var d = todayDay();
+  var html = '<button class="' + (state.currentDay === d ? 'on today' : 'today') + '" data-act="quick-today">今天</button>';
+  DAY_NAMES.forEach(function(n, i){
+    var day = i + 1;
+    html += '<button class="' + (state.currentDay === day ? 'on' : '') + '" data-act="day" data-day="' + day + '">' + n + '</button>';
+  });
+  $('daybar-map').innerHTML = html;
+  $('daybar-sch').innerHTML = html;
+}
+
+/* =========================================================
+   5. 渲染：地图
+   ========================================================= */
+var SVGNS = 'http://www.w3.org/2000/svg';
+
+function renderBuildings(){
+  var layer = $('buildings-layer');
+  while(layer.firstChild) layer.removeChild(layer.firstChild);
+
+  var dayCourses = coursesOfDay(state.currentDay);
+  var byBuilding = {};
+  dayCourses.forEach(function(c){
+    var b = findBuilding(c.building);
+    if(!b) return;
+    if(!byBuilding[b.id]) byBuilding[b.id] = [];
+    byBuilding[b.id].push(c);
+  });
+
+  state.buildings.forEach(function(b){
+    var t = TONE[b.tone] || TONE.teach;
+    var g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'bld' + (byBuilding[b.id] ? ' has-class' : '') + (selBuilding === b.id ? ' sel' : ''));
+    g.setAttribute('data-act', 'open-building');
+    g.setAttribute('data-id', b.id);
+
+    var rect = document.createElementNS(SVGNS, 'rect');
+    rect.setAttribute('class', 'bld-box');
+    rect.setAttribute('x', b.x); rect.setAttribute('y', b.y);
+    rect.setAttribute('width', b.w); rect.setAttribute('height', b.h);
+    rect.setAttribute('rx', 14);
+    rect.setAttribute('fill', t.fill);
+    rect.setAttribute('stroke', t.stroke);
+    rect.setAttribute('stroke-width', 2);
+    g.appendChild(rect);
+
+    var t1 = document.createElementNS(SVGNS, 'text');
+    t1.setAttribute('x', b.x + b.w / 2);
+    t1.setAttribute('y', b.y + b.h / 2 - 4);
+    t1.setAttribute('text-anchor', 'middle');
+    t1.setAttribute('font-size', '26');
+    t1.setAttribute('font-weight', '700');
+    t1.setAttribute('fill', t.text);
+    t1.textContent = b.short;
+    g.appendChild(t1);
+
+    var t2 = document.createElementNS(SVGNS, 'text');
+    t2.setAttribute('x', b.x + b.w / 2);
+    t2.setAttribute('y', b.y + b.h / 2 + 20);
+    t2.setAttribute('text-anchor', 'middle');
+    t2.setAttribute('font-size', '14');
+    t2.setAttribute('fill', t.text);
+    t2.setAttribute('opacity', '0.85');
+    t2.textContent = b.sub || b.name;
+    g.appendChild(t2);
+
+    layer.appendChild(g);
+  });
+}
+
+function renderFloatCards(){
+  var fbox = $('map-float');
+  fbox.innerHTML = '';
+
+  var dayCourses = coursesOfDay(state.currentDay);
+  var byBuilding = {};
+  dayCourses.forEach(function(c){
+    var b = findBuilding(c.building);
+    if(!b) return;
+    if(!byBuilding[b.id]) byBuilding[b.id] = [];
+    byBuilding[b.id].push(c);
+  });
+
+  state.buildings.forEach(function(b){
+    var list = byBuilding[b.id];
+    if(!list || !list.length) return;
+
+    var stack = document.createElement('div');
+    stack.className = 'fstack';
+    stack.setAttribute('data-bid', b.id);
+    stack.style.left = ((b.x + b.w / 2) / MAP_W * 100) + '%';
+    stack.style.top  = (b.y / MAP_H * 100) + '%';
+
+    list.forEach(function(c){
+      var card = document.createElement('div');
+      card.className = 'fcard';
+      card.setAttribute('data-act', 'open-course');
+      card.setAttribute('data-id', c.id);
+      card.innerHTML =
+        '<div class="fc-name">' + esc(c.name || '未命名课程') + '</div>' +
+        '<div class="fc-time">' + esc((c.start || '?') + ' - ' + (c.end || '?')) + '</div>';
+      stack.appendChild(card);
+    });
+
+    fbox.appendChild(stack);
+  });
+
+  // 溢出校正：卡片组顶部超出地图时，翻到建筑下方，避免卡片重叠或溢出画面
+  requestAnimationFrame(function(){
+    var wrapBox = fbox.getBoundingClientRect();
+    var bmap = {};
+    state.buildings.forEach(function(b){ bmap[b.id] = b; });
+    var stacks = fbox.querySelectorAll('.fstack');
+    for(var i = 0; i < stacks.length; i++){
+      var s = stacks[i];
+      var r = s.getBoundingClientRect();
+      if(r.top < wrapBox.top + 4){
+        var bb = bmap[s.getAttribute('data-bid')];
+        if(bb){
+          s.style.top = ((bb.y + bb.h) / MAP_H * 100) + '%';
+          s.classList.add('below');
+        }
+      }
+    }
+  });
+}
+
+function renderMapWarnings(){
+  var box = $('map-warn');
+  var dayCourses = coursesOfDay(state.currentDay);
+  var missing = [], incompleted = [];
+
+  dayCourses.forEach(function(c){
+    if(!c.name){ incompleted.push('（无课程名）'); return; }
+    if(!c.building || !findBuilding(c.building)) missing.push(c.name);
+  });
+
+  if(!missing.length && !incompleted.length){ box.innerHTML = ''; return; }
+
+  var html = '';
+  if(missing.length){
+    html += '<div class="notice warn mb10"><svg class="icon"><use href="#i-warn"/></svg><div>' +
+      '以下课程的教学楼未在地图中找到，请检查课程信息：' + esc(missing.join('、')) +
+      '<br>这些课程已临时隐藏，不会显示在地图上。</div></div>';
+  }
+  if(incompleted.length){
+    html += '<div class="notice warn mb10"><svg class="icon"><use href="#i-warn"/></svg><div>' +
+      '未录入该课程信息，请到「我的课表」补全。</div></div>';
+  }
+  box.innerHTML = html;
+}
+
+function renderDayList(){
+  var list = coursesOfDay(state.currentDay);
+  var box = $('day-list');
+  var isToday = Number(state.currentDay) === todayDay();
+  $('map-sub').textContent = dayName(state.currentDay) + (isToday ? '（今天）' : '') + ' 共 ' + list.length + ' 门课';
+
+  if(!list.length){
+    box.innerHTML = '<div class="empty">这一天没有课，好好休息</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(c){
+    var b = findBuilding(c.building);
+    return '<div class="ccard' + (b ? '' : ' bad') + '">' +
+      '<button class="del" data-act="del-course" data-id="' + c.id + '" title="删除"><svg class="icon"><use href="#i-trash"/></svg></button>' +
+      '<div class="cname">' + esc(c.name) + '</div>' +
+      '<div class="cmeta">' +
+        '<svg class="icon" style="width:12px;height:12px;vertical-align:-1px"><use href="#i-clock"/></svg> ' +
+        esc((c.start || '?') + '-' + (c.end || '?')) + ' · ' + esc(c.teacher || '未填老师') + ' · ' + esc(c.room || '未填教室') +
+      '</div>' +
+      '<div class="cmeta">' +
+        '<svg class="icon" style="width:12px;height:12px;vertical-align:-1px"><use href="#i-pin"/></svg> ' +
+        esc(b ? b.name : (c.building || '未填教学楼')) +
+        (b ? '' : ' <span class="badge warn">地图中未找到</span>') +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* =========================================================
+   6. 渲染：课表
+   ========================================================= */
+function renderSchedule(){
+  $('course-count').textContent = state.courses.length;
+  var grid = $('week-grid');
+  var html = '';
+  DAY_NAMES.forEach(function(n, i){
+    var day = i + 1;
+    var list = coursesOfDay(day);
+    html += '<div class="wcol' + (state.currentDay === day ? ' on' : '') + '">' +
+      '<h4>' + n + (day === todayDay() ? ' · 今天' : '') + '</h4>';
+    if(!list.length){
+      html += '<div class="empty" style="padding:14px 4px">无课</div>';
+    }else{
+      html += list.map(function(c){
+        var b = findBuilding(c.building);
+        return '<div class="ccard' + (b ? '' : ' bad') + '" data-act="open-course" data-id="' + c.id + '" style="cursor:pointer">' +
+          '<button class="del" data-act="del-course" data-id="' + c.id + '" title="删除"><svg class="icon"><use href="#i-trash"/></svg></button>' +
+          '<div class="cname">' + esc(c.name) + '</div>' +
+          '<div class="cmeta">' + esc((c.start || '?') + '-' + (c.end || '?')) + '</div>' +
+          '<div class="cmeta">' + esc(c.teacher || '未填老师') + ' · ' + esc(c.room || '未填教室') + '</div>' +
+          '<div class="cmeta">' + esc(b ? b.name : (c.building || '未填教学楼')) + (b ? '' : ' <span class="badge warn">未匹配</span>') + '</div>' +
+        '</div>';
+      }).join('');
+    }
+    html += '</div>';
+  });
+  grid.innerHTML = html;
+  refreshSelects();
+}
+
+function refreshSelects(){
+  // 老师 datalist
+  var dl = $('teacher-list');
+  dl.innerHTML = teachers().map(function(t){ return '<option value="' + esc(t) + '"></option>'; }).join('');
+
+  // 请假关联课程（必选，选项不含星期）
+  var sel = $('lv-course');
+  var keep = sel.value;
+  sel.innerHTML = '<option value="">请选择课程</option>' + state.courses.map(function(c){
+    return '<option value="' + c.id + '">' + esc(c.name + ' · ' + (c.teacher || '')) + '</option>';
+  }).join('');
+  sel.value = keep;
+
+  // 请假日期星期快捷标签（点击填入最近的一个该星期，含今天）
+  var chips = $('lv-daychips');
+  if(chips){
+    chips.innerHTML = [1,2,3,4,5,6,7].map(function(d){
+      return '<button type="button" class="day-chip" data-act="pick-day" data-day="' + d + '">' + dayName(d) + '</button>';
+    }).join('');
+  }
+
+  // 笔记所属课程
+  var ns = $('nt-course');
+  var keep2 = ns.value;
+  ns.innerHTML = '<option value="">自由记录（不属于任何课程）</option>' + state.courses.map(function(c){
+    return '<option value="' + c.id + '">' + esc(c.name + ' · ' + dayName(c.day)) + '</option>';
+  }).join('');
+  ns.value = keep2;
+
+  // 笔记筛选
+  var nf = $('note-filter');
+  var keep3 = nf.value;
+  nf.innerHTML = '<option value="">全部课程</option>' + state.courses.map(function(c){
+    return '<option value="' + c.id + '">' + esc(c.name) + '</option>';
+  }).join('');
+  nf.value = keep3;
+}
+
+/* =========================================================
+   7. 渲染：请假
+   ========================================================= */
+function statusBadge(st){
+  if(st === '待审批') return '<span class="badge warn">待审批</span>';
+  if(st === '已批准') return '<span class="badge ok">请假成功</span>';
+  if(st === '已驳回') return '<span class="badge danger">请假未通过</span>';
+  return '<span class="badge grey">' + esc(st) + '</span>';
+}
+function renderLeave(){
+  var box = $('leave-list');
+  var me = state.profile.name;  // 学生端只展示自己的请假
+  var list = state.leaves.filter(function(l){ return l.studentName === me; })
+    .sort(function(a, b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+  if(!list.length){
+    box.innerHTML = '<div class="empty">还没有请假记录</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(l){
+    return '<div class="item">' +
+      '<div class="top">' +
+        '<span class="who">' + esc(l.courseName || '未关联课程') + '</span>' +
+        '<span class="badge">' + esc(l.type) + '</span>' +
+        statusBadge(l.status) +
+      '</div>' +
+      '<div class="meta">' +
+        '<span>老师：' + esc(l.teacher || '未填') + '</span>' +
+        '<span>日期：' + esc(l.date) + '</span>' +
+        '<span>节次：' + esc(periodText(l.p1, l.p2)) + '</span>' +
+      '</div>' +
+      '<div class="body">' + esc(l.reason || '（无事由）') + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* =========================================================
+   8. 渲染：笔记
+   ========================================================= */
+function renderNotes(){
+  var box = $('note-list');
+  var filter = $('note-filter').value;
+  var list = state.notes
+    .filter(function(n){ return !filter || n.courseId === filter; })
+    .sort(function(a, b){
+      return String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
+  if(!list.length){
+    box.innerHTML = '<div class="empty">还没有学习记录，写点什么吧</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(n){
+    var c = courseById(n.courseId);
+    return '<div class="item">' +
+      '<div class="top">' +
+        '<span class="who">' + esc(c ? c.name : '自由记录') + '</span>' +
+        '<span class="badge">' + esc(n.type) + '</span>' +
+        '<div class="spacer"></div>' +
+        '<button class="del" data-act="del-note" data-id="' + n.id + '" title="删除" style="position:static;color:#c3c9d8"><svg class="icon"><use href="#i-trash"/></svg></button>' +
+      '</div>' +
+      '<div class="meta"><span>' + esc(n.date) + '</span></div>' +
+      '<div class="body">' + esc(n.content) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+/* =========================================================
+   9. 渲染：教师审批
+   ========================================================= */
+function renderApproval(){
+  var me = state.profile.name;  // 当前登录教师，只显示学生向自己提交的请假
+  var myLeaves = state.leaves.filter(function(l){ return l.teacher === me; });
+  var pending = myLeaves.filter(function(l){ return l.status === '待审批'; });
+  var done = myLeaves.filter(function(l){ return l.status !== '待审批'; });
+  $('leave-total').textContent = myLeaves.length;
+  $('leave-pending').textContent = pending.length;
+
+  function card(l){
+    return '<div class="item">' +
+      '<div class="top">' +
+        '<span class="who">' + esc(l.studentName || '学生') + '</span>' +
+        '<span class="badge grey">' + esc(l.courseName || '未关联课程') + '</span>' +
+        '<span class="badge">' + esc(l.type) + '</span>' +
+        statusBadge(l.status) +
+      '</div>' +
+      '<div class="meta">' +
+        '<span>任课老师：' + esc(l.teacher || '未填') + '</span>' +
+        '<span>日期：' + esc(l.date) + '</span>' +
+        '<span>节次：' + esc(periodText(l.p1, l.p2)) + '</span>' +
+      '</div>' +
+      '<div class="body">' + esc(l.reason || '（无事由）') + '</div>' +
+      (l.status === '待审批'
+        ? '<div class="row end" style="margin-top:12px">' +
+            '<button class="btn sec sm" data-act="reject" data-id="' + l.id + '">驳回</button>' +
+            '<button class="btn ok sm" data-act="approve" data-id="' + l.id + '"><svg class="icon"><use href="#i-check"/></svg>批准</button>' +
+          '</div>'
+        : '') +
+    '</div>';
+  }
+
+  $('appr-pending').innerHTML = pending.length
+    ? pending.sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0); }).map(card).join('')
+    : '<div class="empty">暂无待审批申请</div>';
+
+  $('appr-done').innerHTML = done.length
+    ? done.sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0); }).map(card).join('')
+    : '<div class="empty">还没有处理记录</div>';
+}
+
+/* =========================================================
+   10. 总渲染
+   ========================================================= */
+function renderAll(){
+  renderHeader();
+  renderTabs();
+  renderDaybars();
+  renderBuildings();
+  renderFloatCards();
+  renderMapWarnings();
+  renderDayList();
+  renderSchedule();
+  renderLeave();
+  renderNotes();
+  renderApproval();
+}
+
+/* =========================================================
+   11. 表单：课程
+   ========================================================= */
+function openCourseModal(){
+  var opts = state.buildings.map(function(b){
+    return '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>';
+  }).join('');
+  var days = DAY_NAMES.map(function(n, i){
+    return '<option value="' + (i + 1) + '"' + (i + 1 === state.currentDay ? ' selected' : '') + '>' + n + '</option>';
+  }).join('');
+
+  openModal('添加课程',
+    '<form id="course-form">' +
+      '<div class="form-grid">' +
+        '<div class="field full"><label for="cs-name">课程名称</label><input id="cs-name" name="name" placeholder="如：高等数学" required></div>' +
+        '<div class="field"><label for="cs-day">星期</label><select id="cs-day" name="day">' + days + '</select></div>' +
+        '<div class="field"><label for="cs-building">教学楼</label><input id="cs-building" name="building" list="bld-list" value="C5" placeholder="如：C5" required><datalist id="bld-list">' + opts + '</datalist></div>' +
+        '<div class="field"><label for="cs-start">开始时间</label><input id="cs-start" name="start" type="time" value="08:00" required></div>' +
+        '<div class="field"><label for="cs-end">结束时间</label><input id="cs-end" name="end" type="time" value="09:40" required></div>' +
+        '<div class="field"><label for="cs-teacher">任课老师</label><input id="cs-teacher" name="teacher" placeholder="如：张老师"></div>' +
+        '<div class="field"><label for="cs-room">教室</label><input id="cs-room" name="room" placeholder="如：C5-301"></div>' +
+      '</div>' +
+      '<div class="row end" style="margin-top:18px">' +
+        '<button type="button" class="btn sec" data-act="close-modal">取消</button>' +
+        '<button type="submit" class="btn">保存课程</button>' +
+      '</div>' +
+    '</form>', '');
+}
+
+/* =========================================================
+   12. AI 润色（本地规则降级 + 接口预留）
+   ========================================================= */
+/* AI 润色接口配置：点表单里的「⚙ 配置」在页面内填写（OpenAI 兼容接口），
+   保存在本机 localStorage，无需改代码；未配置时自动使用本地规则。 */
+var AI_CONFIG = {
+  enabled: false,
+  baseUrl: '',
+  apiKey: '',
+  model: ''
+};
+var AI_STORE_KEY = 'campus_ai_config';
+function loadAIConfig(){
+  try{
+    var raw = localStorage.getItem(AI_STORE_KEY);
+    if(!raw) return;
+    var c = JSON.parse(raw);
+    if(c && c.baseUrl && c.apiKey && c.model){
+      AI_CONFIG.enabled = true;
+      AI_CONFIG.baseUrl = c.baseUrl;
+      AI_CONFIG.apiKey = c.apiKey;
+      AI_CONFIG.model = c.model;
+    }
+  }catch(e){ /* 配置损坏则忽略，走本地规则 */ }
+}
+function updateAITip(){
+  var tip = $('ai-tip');
+  if(!tip) return;
+  tip.textContent = '本地规则润色';
+}
+loadAIConfig();
+updateAITip();
+
+var POLISH_RULES = [
+  [/老师你好|老师您好|老师好|您好|你好/g, '尊敬的老师'],
+  [/我想请个?假|想请个?假|我要请个?假|请个?假/g, '申请请假'],
+  [/家里有点?事|家中有点?事|家里有事|家中有事/g, '家中有紧急事务需处理'],
+  [/有点?事|有事情/g, '因个人事务'],
+  [/不舒服|生病了?|难受|感冒了?/g, '身体不适'],
+  [/去医院|看医生|看病/g, '需前往医院就诊'],
+  [/想休息|休息一下|歇一歇/g, '需居家休息调整'],
+  [/赶不回来|回不来/g, '无法按时返校'],
+  [/谢谢|感谢|多谢/g, '感谢理解']
+];
+
+function localPolish(text){
+  var t = String(text || '').trim();
+  if(!t) return t;
+  POLISH_RULES.forEach(function(r){ t = t.replace(r[0], r[1]); });
+  t = t.replace(/^尊敬的老师[：:，,]\s*/, '尊敬的老师：');
+  t = t.replace(/[，。！？、\s]+$/, '');
+  t = t.replace(/[吧呢啊呀嘛哦哈啦]+$/, '');
+  if(!/[。！？]$/.test(t)) t += '。';
+  if(t.indexOf('尊敬的老师') !== 0) t = '尊敬的老师：' + t;
+  if(t.indexOf('感谢理解') < 0) t += '恳请批准，感谢理解。';
+  return t;
+}
+
+function callAI(text){
+  if(!AI_CONFIG.enabled) return Promise.reject(new Error('AI_NOT_CONFIGURED'));
+  var url = AI_CONFIG.baseUrl;
+  var headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AI_CONFIG.apiKey };
+  /* http 页面下访问外部 https 接口会被浏览器 CORS 预检拦截，
+     自动改走同源本地代理（server.py 的 /api/ai），由代理转发到目标接口 */
+  if(location.protocol === 'http:' && /^https:\/\//i.test(url)){
+    headers['X-Proxy-URL'] = url;
+    url = '/api/ai';
+  }
+  return fetch(url, {
+    method: 'POST',
+    headers: headers,
+    body: JSON.stringify({
+      model: AI_CONFIG.model,
+      messages: [
+        { role:'system', content:'你是请假事由润色助手，请把学生的口语化表述改写成礼貌、简洁、书面化的请假事由，只输出润色后的正文，不要加解释。' },
+        { role:'user', content: text }
+      ]
+    })
+  }).then(function(res){
+    if(!res.ok) throw new Error('HTTP_' + res.status);
+    return res.json();
+  }).then(function(data){
+    var out = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+    if(!out) throw new Error('EMPTY_RESULT');
+    return String(out).trim();
+  });
+}
+
+function doPolish(){
+  var input = $('lv-reason');
+  var raw = input.value.trim();
+  if(!raw){ toast('请先填写请假事由', 'warn'); return; }
+
+  /* 双击 file:// 打开时浏览器无法跨域调用在线 AI，自动使用本地规则润色，不弹窗、不报错 */
+  if(location.protocol === 'file:'){
+    input.value = localPolish(raw);
+    $('ai-tip').textContent = '本地规则润色';
+    return;
+  }
+
+  var btn = document.querySelector('[data-act="polish"]');
+  if(btn){ btn.disabled = true; }
+
+  callAI(raw).then(function(out){
+    input.value = out;
+    $('ai-tip').textContent = 'AI 润色完成，可继续手动修改';
+    toast('AI 润色完成', 'ok');
+  }).catch(function(err){
+    input.value = localPolish(raw);
+    if(err && err.message !== 'AI_NOT_CONFIGURED'){ try{ console.error('AI调用失败:', err); }catch(e){} }
+    var notCfg = err && err.message === 'AI_NOT_CONFIGURED';
+    $('ai-tip').textContent = notCfg ? '未配置 AI 接口，已用本地规则润色' : 'AI 接口调用失败，已用本地规则润色';
+    if(notCfg){
+      toast('未配置 AI 接口，已用本地规则润色（点「配置」接入）', 'warn');
+    }else{
+      var detail = (err && err.message) ? err.message : '未知错误';
+      openModal('AI 调用失败',
+        '<p style="margin:0">具体原因：<b>' + esc(detail) + '</b></p>' +
+        '<p class="sub" style="margin-top:8px">已自动使用本地规则润色，您可手动修改后再提交。如需真 AI 润色，请检查配置或换用其他接口。</p>',
+        '<button class="btn" data-act="close-modal">知道了</button>');
+    }
+  }).then(function(){
+    if(btn){ btn.disabled = false; }
+  });
+}
+
+/* =========================================================
+   13. 备份导出 / 导入
+   ========================================================= */
+function exportData(){
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '校园课程地图备份_' + todayISO() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast('备份已导出', 'ok');
+}
+function importData(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var data = JSON.parse(String(reader.result));
+      state = normalize(data);
+      /* 若导入的是已识别学生身份的数据，加载其专属课表 */
+      if(state.profile && state.profile.role === 'student' && state.profile.name && state.users[state.profile.name]){
+        state.courses = (state.users[state.profile.name].courses || []).map(function(c){ return Object.assign({}, c); });
+        state.notes = (state.users[state.profile.name].notes || []).map(function(c){ return Object.assign({}, c); });
+      }
+      saveState();
+      renderAll();
+      toast('备份已导入', 'ok');
+    }catch(e){
+      toast('文件格式不正确，导入失败', 'danger');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* =========================================================
+   14. 弹窗内容：建筑 / 课程
+   ========================================================= */
+function openBuildingModal(id){
+  var b = findBuilding(id);
+  if(!b) return;
+  selBuilding = b.id;
+  renderBuildings();
+
+  var list = coursesOfDay(state.currentDay).filter(function(c){
+    var cb = findBuilding(c.building);
+    return cb && cb.id === b.id;
+  });
+
+  var body;
+  if(!list.length){
+    body = '<div class="empty">' + esc(dayName(state.currentDay)) + '在「' + esc(b.name) + '」没有安排课程</div>';
+  }else{
+    body = list.map(function(c){
+      return '<div class="ccard">' +
+        '<div class="cname">' + esc(c.name) + '</div>' +
+        '<div class="cmeta"><svg class="icon" style="width:12px;height:12px;vertical-align:-1px"><use href="#i-clock"/></svg> 上课时间：' + esc((c.start || '?') + ' - ' + (c.end || '?')) + '</div>' +
+        '<div class="cmeta">任课老师：' + esc(c.teacher || '未录入') + '</div>' +
+        '<div class="cmeta">教室：' + esc(c.room || '未录入') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  openModal(b.name + ' · ' + dayName(state.currentDay), body,
+    '<button class="btn sec" data-act="close-modal">关闭</button>' +
+    '<button class="btn" data-act="goto-leave" data-teacher="' + esc(list.length ? (list[0].teacher || '') : '') + '">向该楼老师请假</button>');
+}
+
+function openCourseModalById(id){
+  var c = courseById(id);
+  if(!c){ toast('未录入该课程信息', 'warn'); return; }
+  var b = findBuilding(c.building);
+
+  var detail;
+  if(b){
+    detail = '位置：<b>' + esc(b.name) + '</b><br>教室：' + esc(c.room || '未录入') +
+             '<br>任课老师：' + esc(c.teacher || '未录入');
+  }else{
+    detail = '该课程的教学楼未在地图中找到，请检查课程信息<br>当前填写：' + esc(c.building || '（空）');
+  }
+
+  var body =
+    '<div class="ccard" style="margin-bottom:14px">' +
+      '<div class="cname">' + esc(c.name || '未命名课程') + '</div>' +
+      '<div class="cmeta">' + esc(dayName(c.day)) + ' · ' +
+      esc((c.start || '?') + ' - ' + (c.end || '?')) + '</div>' +
+    '</div>' +
+    '<div class="notice ' + (b ? 'ok' : 'warn') + '">' +
+      '<svg class="icon"><use href="#' + (b ? 'i-check' : 'i-warn') + '"/></svg>' +
+      '<div>' + detail + '</div>' +
+    '</div>';
+
+  openModal('课程详情', body,
+    '<button class="btn sec" data-act="close-modal">关闭</button>' +
+    '<button class="btn" data-act="goto-leave" data-teacher="' + esc(c.teacher || '') + '" data-id="' + esc(c.id) + '">向' + esc(c.teacher || '老师') + '请假</button>');
+}
+
+/* =========================================================
+   15. 事件
+   ========================================================= */
+function switchView(v){
+  curView = v;
+  renderTabs();
+  if(v === 'map'){ renderFloatCards(); }
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+
+/* 姓名弹窗点「确定」后，正式进入对应身份的主界面 */
+function finishEnter(role, name){
+  state.profile.role = role;
+  state.profile.name = name;
+
+  if(role === 'student'){
+    var u = state.users[name];
+    var hasCourses = !!(u && u.courses && u.courses.length);
+    /* 已录入过的笔记尽量保留（即便课表被清空） */
+    state.notes = (u && u.notes ? u.notes : []).map(function(c){ return Object.assign({}, c); });
+    state.courses = hasCourses ? u.courses.map(function(c){ return Object.assign({}, c); }) : [];
+  }else{
+    state.courses = [];
+    state.notes = [];
+  }
+
+  /* 是否需引导录入：学生端且没有任何课表记录（新用户，或已清空课表后重新进入） */
+  var needsEntryGuide = (role === 'student' && !(state.users[name] && state.users[name].courses && state.users[name].courses.length));
+  saveState();
+  $('gate').style.display = 'none';
+  document.body.classList.remove('gated');
+  /* 进入后按当前时间展示当天，并直接落到对应首页 */
+  state.currentDay = todayDay();
+  renderAll();
+  switchView(role === 'student' ? 'schedule' : 'approval');
+
+  if(needsEntryGuide){
+    showNoDataModal(name);
+  }else{
+    toast('已进入' + (role === 'teacher' ? '教师端' : '学生端'), 'ok');
+  }
+}
+
+document.addEventListener('click', function(e){
+  var el = e.target.closest ? e.target.closest('[data-act]') : null;
+  if(!el) return;
+  var act = el.getAttribute('data-act');
+
+  switch(act){
+    case 'enter':
+      openNameModal(el.getAttribute('data-role'));
+      break;
+    case 'name-submit': {
+      if(!$('mask').classList.contains('on')) return;
+      var enterRole = el.getAttribute('data-role');
+      var nameInput = $('name-input');
+      var enterName = nameInput ? (nameInput.value || '').trim() : '';
+      if(enterRole === 'teacher'){
+        enterName = enterName || '王老师';
+      }else if(!enterName){
+        toast('请输入姓名后再进入', 'warn');
+        if(nameInput) nameInput.focus();
+        return;
+      }
+      closeModal();
+      finishEnter(enterRole, enterName);
+      break;
+    }
+    case 'relock':
+      $('gate').style.display = 'flex';
+      document.body.classList.add('gated');
+      break;
+    case 'logout':
+      /* 退出登录：清空当前会话并回到身份选择首页 */
+      state.profile = { name:'', role:'student' };
+      state.courses = [];
+      state.notes = [];
+      saveState();
+      $('gate').style.display = 'flex';
+      document.body.classList.add('gated');
+      break;
+    case 'tab':
+      switchView(el.getAttribute('data-view'));
+      break;
+    case 'day':
+      state.currentDay = Number(el.getAttribute('data-day'));
+      selBuilding = null;
+      saveState();
+      renderDaybars(); renderBuildings(); renderFloatCards(); renderMapWarnings(); renderDayList(); renderSchedule();
+      break;
+    case 'quick-today':
+      state.currentDay = todayDay();
+      selBuilding = null;
+      saveState();
+      renderDaybars(); renderBuildings(); renderFloatCards(); renderMapWarnings(); renderDayList(); renderSchedule();
+      break;
+    case 'open-building':
+      openBuildingModal(el.getAttribute('data-id'));
+      break;
+    case 'open-course':
+      openCourseModalById(el.getAttribute('data-id'));
+      break;
+    case 'del-course': {
+      e.stopPropagation();
+      var cid = el.getAttribute('data-id');
+      var cc = courseById(cid);
+      if(!window.confirm('确定删除课程「' + (cc ? cc.name : '') + '」吗？')) return;
+      state.courses = state.courses.filter(function(c){ return c.id !== cid; });
+      saveState();
+      renderAll();
+      toast('课程已删除');
+      break;
+    }
+    case 'del-note': {
+      var nid = el.getAttribute('data-id');
+      if(!window.confirm('确定删除这条学习记录吗？')) return;
+      state.notes = state.notes.filter(function(n){ return n.id !== nid; });
+      saveState();
+      renderNotes();
+      toast('记录已删除');
+      break;
+    }
+    case 'add-course':
+      openCourseModal();
+      break;
+    case 'close-modal':
+      closeModal();
+      break;
+    case 'goto-schedule':
+      closeModal();
+      switchView('schedule');
+      break;
+    case 'close-modal-home':
+      closeModal();
+      /* 未录入课表的用户点"稍后再说"，退回身份选择页（第一页） */
+      $('gate').style.display = 'flex';
+      document.body.classList.add('gated');
+      break;
+    case 'polish':
+      doPolish();
+      break;
+    case 'ai-config':
+      openModal('接入 AI 润色（OpenAI 兼容接口）',
+        '<div class="field" style="margin-bottom:10px"><label>接口地址</label><input id="ai-url" placeholder="https://open.bigmodel.cn/api/paas/v4/chat/completions" value="' + esc(AI_CONFIG.baseUrl) + '"></div>' +
+        '<div class="field" style="margin-bottom:10px"><label>API Key（仅保存在本机浏览器）</label><input id="ai-key" type="password" placeholder="在 open.bigmodel.cn 免费注册获取" value="' + esc(AI_CONFIG.apiKey) + '"></div>' +
+        '<div class="field" style="margin-bottom:10px"><label>模型名称</label><input id="ai-model" placeholder="glm-4-flash（免费）" value="' + esc(AI_CONFIG.model) + '"></div>' +
+        '<p class="sub" style="margin:0">推荐智谱 GLM：open.bigmodel.cn 免费注册，glm-4-flash 模型完全免费、国内直连；也支持 DeepSeek / 通义 / 硅基流动等 OpenAI 兼容接口。</p>',
+        '<button class="btn sec" data-act="ai-clear">清除配置</button>' +
+        '<button class="btn" data-act="ai-save">保存并启用</button>');
+      break;
+    case 'ai-save': {
+      var au = $('ai-url').value.trim(), ak = $('ai-key').value.trim(), am = $('ai-model').value.trim();
+      if(!au || !ak || !am){ toast('请填写完整的接口地址、Key 和模型名', 'warn'); return; }
+      try{ localStorage.setItem(AI_STORE_KEY, JSON.stringify({ baseUrl:au, apiKey:ak, model:am })); }
+      catch(e){ toast('保存失败：浏览器存储不可用', 'danger'); return; }
+      AI_CONFIG.enabled = true; AI_CONFIG.baseUrl = au; AI_CONFIG.apiKey = ak; AI_CONFIG.model = am;
+      closeModal();
+      updateAITip();
+      toast('AI 接口已保存并启用', 'ok');
+      break;
+    }
+    case 'ai-clear':
+      try{ localStorage.removeItem(AI_STORE_KEY); }catch(e){}
+      AI_CONFIG.enabled = false; AI_CONFIG.baseUrl = ''; AI_CONFIG.apiKey = ''; AI_CONFIG.model = '';
+      closeModal();
+      updateAITip();
+      toast('已清除 AI 接口配置');
+      break;
+    case 'reset-leave':
+      $('leave-form').reset();
+      $('lv-date').value = todayISO();
+      break;
+    case 'pick-day': {
+      var pd = nextDayDate(el.getAttribute('data-day'));
+      var pm = pd.getMonth() + 1, pdd = pd.getDate();
+      $('lv-date').value = pd.getFullYear() + '-' + (pm < 10 ? '0' + pm : pm) + '-' + (pdd < 10 ? '0' + pdd : pdd);
+      break;
+    }
+    case 'reset-note':
+      $('note-form').reset();
+      $('nt-date').value = todayISO();
+      break;
+    case 'goto-leave': {
+      var t = el.getAttribute('data-teacher') || '';
+      /* 从课程详情进入时：当天的课若开始时间已过，视为已开始，不可请假 */
+      var lcId = el.getAttribute('data-id') || '';
+      var lc = lcId ? courseById(lcId) : null;
+      /* 按课程本身的上课日（本周对应日期）判断：只要那天的开始时间已过去，就视为已开始 */
+      if(lc){
+        var wd = courseThisWeekDate(lc.day);
+        var wy = wd.getFullYear(), wm = wd.getMonth() + 1, wd2 = wd.getDate();
+        var wiso = wy + '-' + (wm < 10 ? '0' + wm : wm) + '-' + (wd2 < 10 ? '0' + wd2 : wd2);
+        var lcStart = parseDateTime(wiso, lc.start);
+        if(lcStart && lcStart.getTime() <= Date.now()){
+          openModal('无法请假',
+            '<p style="margin:0">该课程已开始，无请假权限</p>',
+            '<button class="btn" data-act="close-modal">知道了</button>');
+          break;
+        }
+      }
+      closeModal();
+      if(state.profile.role !== 'student'){
+        toast('教师端仅用于审批请假，请切换到学生端提交', 'warn');
+        break;
+      }
+      switchView('leave');
+      setTimeout(function(){
+        $('lv-teacher').value = t;
+        if(lc){ $('lv-course').value = lcId; }
+        $('lv-reason').focus();
+      }, 120);
+      break;
+    }
+    case 'approve':
+    case 'reject': {
+      var lid = el.getAttribute('data-id');
+      state.leaves.forEach(function(l){
+        if(l.id === lid) l.status = (act === 'approve' ? '已批准' : '已驳回');
+      });
+      saveState();
+      renderLeave();
+      renderApproval();
+      toast(act === 'approve' ? '已批准，该生请假成功' : '已驳回该申请', act === 'approve' ? 'ok' : 'warn');
+      break;
+    }
+    case 'export':
+      exportData();
+      break;
+    case 'import':
+      $('import-file').click();
+      break;
+    case 'reset-sample':
+      if(state.profile.role !== 'student'){ toast('请在学生端操作', 'warn'); return; }
+      if(!window.confirm('将用演示课表覆盖「' + esc(state.profile.name || '当前账号') + '」的课程数据，确定吗？')) return;
+      state.courses = sampleCourses();
+      saveState();
+      renderAll();
+      toast('已载入演示课表到当前账号', 'ok');
+      break;
+    case 'clear-all':
+      if(!window.confirm('将清空「' + esc(state.profile.name || '当前账号') + '」的全部课程与笔记，并清空所有请假记录，确定吗？')) return;
+      state.courses = []; state.leaves = []; state.notes = [];
+      saveState();
+      renderAll();
+      toast('数据已清空');
+      break;
+  }
+}, false);
+
+$('mask').addEventListener('click', function(e){
+  if(e.target === this) closeModal();
+}, false);
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape') closeModal();
+  /* 姓名弹窗内按回车等同于点「确定」（弹窗已关闭时不生效） */
+  if(e.key === 'Enter' && $('mask').classList.contains('on') &&
+     document.activeElement && document.activeElement.id === 'name-input'){
+    e.preventDefault();
+    var btn = document.querySelector('[data-act="name-submit"]');
+    if(btn) btn.click();
+  }
+}, false);
+
+/* 课程表单提交 */
+document.addEventListener('submit', function(e){
+  var form = e.target;
+
+  if(form.id === 'course-form'){
+    e.preventDefault();
+    var fd = new FormData(form);
+    var name = String(fd.get('name') || '').trim();
+    if(!name){ toast('请填写课程名称', 'warn'); return; }
+    state.courses.push({
+      id: uid(),
+      name: name,
+      day: Number(fd.get('day')),
+      start: fd.get('start'),
+      end: fd.get('end'),
+      teacher: String(fd.get('teacher') || '').trim(),
+      room: String(fd.get('room') || '').trim(),
+      building: String(fd.get('building') || '').trim()
+    });
+    saveState();
+    closeModal();
+    renderAll();
+    toast('课程已添加：' + name, 'ok');
+    return;
+  }
+
+  if(form.id === 'leave-form'){
+    e.preventDefault();
+    var f2 = new FormData(form);
+    var teacher = String(f2.get('teacher') || '').trim();
+    var p1 = Number(f2.get('p1')), p2 = Number(f2.get('p2'));
+    if(!teacher){ toast('请填写任课老师', 'warn'); return; }
+    if(p2 < p1){ toast('结束节次不能早于起始节次', 'warn'); return; }
+
+    /* 关联课程必选 */
+    var cid = String(f2.get('courseId') || '');
+    if(!state.courses.length){ toast('请先在「我的课表」录入课程', 'warn'); return; }
+    if(!cid){ toast('请选择关联课程', 'warn'); return; }
+    var course = courseById(cid);
+
+    /* 关联了课程时，按上课开始时间判断：时间已过则不可请假 */
+    if(course){
+      var lvDate = String(f2.get('date') || todayISO());
+      var clsStart = parseDateTime(lvDate, course.start);
+      if(clsStart && clsStart.getTime() <= Date.now()){
+        openModal('无法提交请假',
+          '<p style="margin:0">上课时间已过，不可请假。</p>',
+          '<button class="btn" data-act="close-modal">知道了</button>');
+        return;
+      }
+    }
+
+    state.leaves.push({
+      id: uid(),
+      studentName: state.profile.name,
+      teacher: teacher,
+      courseId: cid,
+      courseName: course ? course.name : '',
+      type: String(f2.get('type') || '事假'),
+      date: String(f2.get('date') || todayISO()),
+      p1: p1, p2: p2,
+      reason: String(f2.get('reason') || '').trim(),
+      status: '待审批',
+      createdAt: Date.now()
+    });
+    saveState();
+    form.reset();
+    $('lv-date').value = todayISO();
+    renderLeave();
+    renderApproval();
+    toast('提交成功，当前状态：待审批', 'ok');
+    return;
+  }
+
+  if(form.id === 'note-form'){
+    e.preventDefault();
+    var f3 = new FormData(form);
+    var content = String(f3.get('content') || '').trim();
+    if(!content){ toast('请填写记录内容', 'warn'); return; }
+    state.notes.push({
+      id: uid(),
+      courseId: String(f3.get('courseId') || ''),
+      type: String(f3.get('type') || '其他'),
+      date: String(f3.get('date') || todayISO()),
+      content: content,
+      createdAt: Date.now()
+    });
+    saveState();
+    form.reset();
+    $('nt-date').value = todayISO();
+    renderNotes();
+    toast('记录成功', 'ok');
+  }
+}, false);
+
+/* 备份导入 */
+$('import-file').addEventListener('change', function(e){
+  var f = e.target.files && e.target.files[0];
+  if(f) importData(f);
+  e.target.value = '';
+}, false);
+
+/* 笔记筛选 */
+$('note-filter').addEventListener('change', renderNotes, false);
+
+/* 窗口尺寸变化时重算悬浮卡位置 */
+window.addEventListener('resize', function(){
+  clearTimeout(window.__rz);
+  window.__rz = setTimeout(renderFloatCards, 150);
+}, false);
+
+/* =========================================================
+   16. 启动
+   ========================================================= */
+(function init(){
+  state = loadState();
+
+  // 节次下拉 1-12
+  var p1 = $('lv-p1'), p2 = $('lv-p2');
+  for(var i = 1; i <= 12; i++){
+    var o1 = document.createElement('option'); o1.value = i; o1.textContent = '第 ' + i + ' 节';
+    var o2 = document.createElement('option'); o2.value = i; o2.textContent = '第 ' + i + ' 节';
+    p1.appendChild(o1); p2.appendChild(o2);
+  }
+  p1.value = 1; p2.value = 2;
+  $('lv-date').value = todayISO();
+  $('nt-date').value = todayISO();
+
+  document.body.classList.add('gated');
+
+  renderAll();
+})();
+
+})();
+</script>
+</body>
+</html>
