@@ -50,8 +50,11 @@ button{cursor:pointer;border:none;background:none}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.3px}
 .brand .logo{
   width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.18);
-  display:grid;place-items:center;font-size:17px;
+  display:grid;place-items:center;font-size:17px;padding:0;
+  cursor:pointer;transition:.18s;
 }
+.brand .logo:hover{background:rgba(255,255,255,.32);transform:scale(1.06)}
+.brand .logo:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .topbar .spacer{flex:1}
 .userbox{display:flex;align-items:center;gap:8px;font-size:13px}
 .userbox .avatar{
@@ -219,6 +222,10 @@ p.sub{margin:0;color:var(--muted);font-size:13px}
 }
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
 .field textarea{resize:vertical;min-height:88px;line-height:1.6}
+/* 请假日期：未选择时整块保持空白，不出现 yyyy/mm/日 的分段编辑 */
+#lv-date:invalid{color:transparent}
+#lv-date:invalid::-webkit-datetime-edit{opacity:0}
+#lv-date::-webkit-calendar-picker-indicator{color:var(--muted);opacity:.9;cursor:pointer}
 .ai-line{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:6px;flex-wrap:wrap}
 
 /* ---------- 列表 ---------- */
@@ -335,6 +342,12 @@ body.dark .daybar,
 body.dark .btn.sec{border-color:var(--line)}
 body.dark .btn.sec:not(.danger):not(.ok):hover{background:#222e44;border-color:#3d4d6b}
 body.dark .day-chip:hover{border-color:var(--brand);color:var(--brand)}
+/* 请假节次多选选中态（id 提高优先级，浅色/深色都生效） */
+#lv-periods .day-chip.on,#lv-periods .day-chip.on:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+/* 请假日期下方的星期标签：只读指示，按已填日期点亮对应星期 */
+#lv-daychips .day-chip{cursor:default}
+#lv-daychips .day-chip:hover{border-color:var(--line);color:var(--text)}
+#lv-daychips .day-chip.on,#lv-daychips .day-chip.on:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 body.dark .wcol{background:#151f30}
 body.dark .wcol.on{background:var(--brand-soft)}
 body.dark .ccard.bad{background:#332a1b}
@@ -435,7 +448,7 @@ body,.card,.tab,.daybar,.item,.ccard,.wcol,.modal{
 <!-- 顶部栏 -->
 <header class="topbar" id="topbar">
   <div class="brand">
-    <span class="logo"><svg class="icon"><use href="#i-map"/></svg></span>
+    <button type="button" class="logo" data-act="goto-map" title="回到校园地图" aria-label="回到校园地图"><svg class="icon"><use href="#i-map"/></svg></button>
     <span>校园课程地图导览</span>
   </div>
   <div class="spacer"></div>
@@ -626,16 +639,13 @@ body,.card,.tab,.daybar,.item,.ccard,.wcol,.modal{
           </div>
           <div class="field">
             <label for="lv-date">请假日期</label>
-            <input id="lv-date" name="date" type="date" required>
+            <input id="lv-date" name="date" type="date" required autocomplete="off">
             <div class="day-chips" id="lv-daychips"></div>
           </div>
-          <div class="field">
-            <label for="lv-p1">起始节次</label>
-            <select id="lv-p1" name="p1"></select>
-          </div>
-          <div class="field">
-            <label for="lv-p2">结束节次</label>
-            <select id="lv-p2" name="p2"></select>
+          <div class="field full">
+            <label>请假节次</label>
+            <div class="day-chips" id="lv-periods"></div>
+            <p class="sub" style="margin:0">可多选，需要请几节就选几节</p>
           </div>
           <div class="field full">
             <label for="lv-reason">请假事由</label>
@@ -796,7 +806,54 @@ function todayISO(){
   var d = new Date(), m = d.getMonth() + 1, day = d.getDate();
   return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
 }
-function periodText(p1, p2){ return p1 === p2 ? ('第 ' + p1 + ' 节') : ('第 ' + p1 + '-' + p2 + ' 节'); }
+/* 请假节次：表单里由可多选的第 1-12 节标签组成 */
+function selectedPeriods(){
+  var box = $('lv-periods');
+  if(!box) return [];
+  var chips = box.querySelectorAll('.day-chip.on'), out = [];
+  for(var i = 0; i < chips.length; i++) out.push(Number(chips[i].getAttribute('data-p')));
+  return out.sort(function(a, b){ return a - b; });
+}
+function clearLeavePeriods(){
+  var box = $('lv-periods');
+  if(!box) return;
+  var chips = box.querySelectorAll('.day-chip.on');
+  for(var i = 0; i < chips.length; i++) chips[i].classList.remove('on');
+}
+/* 兼容旧记录：以前只存 p1/p2，展开成逐节数组 */
+function leavePeriods(l){
+  if(Array.isArray(l.periods) && l.periods.length){
+    return l.periods.map(Number).filter(function(p){ return p >= 1; }).sort(function(a, b){ return a - b; });
+  }
+  var a = Number(l.p1), b = Number(l.p2);
+  if(!a) return [];
+  var out = [];
+  for(var i = a; i <= (b || a); i++) out.push(i);
+  return out;
+}
+/* 逐节列出：请几节就显示几节，不再写成「第 1-2 节」 */
+function periodsText(l){
+  var ps = leavePeriods(l);
+  if(!ps.length) return '未选节次';
+  return ps.map(function(p){ return '第 ' + p + ' 节'; }).join('、');
+}
+
+/* 根据已填请假日期点亮对应的星期标签（周一=1 ... 周日=7） */
+function highlightDayChips(){
+  var box = $('lv-daychips');
+  if(!box) return;
+  var v = $('lv-date') ? String($('lv-date').value || '') : '';
+  var day = 0;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if(m){
+    var g = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay();
+    day = g === 0 ? 7 : g;
+  }
+  var chips = box.querySelectorAll('.day-chip');
+  for(var i = 0; i < chips.length; i++){
+    chips[i].classList.toggle('on', Number(chips[i].getAttribute('data-day')) === day);
+  }
+}
 
 /* =========================================================
    1. 状态与存储
@@ -805,27 +862,25 @@ var state = null;
 var curView = 'map';
 var selBuilding = null;
 
-/* 真实课表（2026-2026-1 学期第 9 周，按截图导入；节次时间见下） */
+/* 示例课表（按演示截图录入：周一至周四有课，周五至周日无课） */
 /* 节次参考：1-2节 08:30-09:55 | 3-4节 10:15-11:40 | 3-5节 10:15-12:25
              6-7节 14:00-15:25    | 8-9节 15:45-17:10 | 12-13节 19:00-20:20 */
 function sampleCourses(){
   return [
     /* 周一 */
-    { id:uid(), name:'高等数学',            day:1, start:'08:30', end:'09:55', teacher:'刘珊珊', room:'C5-105',        building:'C5' },
-    { id:uid(), name:'大学英语',            day:1, start:'14:00', end:'15:25', teacher:'徐柳',   room:'C5-413',        building:'C5' },
-    { id:uid(), name:'思想道德与法治',       day:1, start:'15:45', end:'17:10', teacher:'魏冰玲', room:'C5-121',        building:'C5' },
+    { id:uid(), name:'高等数学',              day:1, start:'08:30', end:'09:55', teacher:'张三', room:'C5-105',         building:'C5' },
+    { id:uid(), name:'大学英语',              day:1, start:'14:00', end:'15:25', teacher:'李四', room:'C5-413',         building:'C5' },
+    { id:uid(), name:'思想道德与政治',         day:1, start:'15:45', end:'17:10', teacher:'王五', room:'C5-121',         building:'C5' },
     /* 周二 */
-    { id:uid(), name:'线性代数',            day:2, start:'10:15', end:'12:25', teacher:'曹志强', room:'C5-122',        building:'C5' },
+    { id:uid(), name:'线性代数',              day:2, start:'10:15', end:'12:25', teacher:'徐三', room:'C5-122',         building:'C5' },
     /* 周三 */
-    { id:uid(), name:'高等数学',            day:3, start:'08:30', end:'09:55', teacher:'刘珊珊', room:'C5-105',        building:'C5' },
-    { id:uid(), name:'计算机与人工智能基础', day:3, start:'10:15', end:'11:40', teacher:'肖婧',   room:'C5-101',        building:'C5' },
-    { id:uid(), name:'体育俱乐部1',          day:3, start:'14:00', end:'15:25', teacher:'陈可心', room:'D2-2楼羽毛球馆', building:'D2' },
-    { id:uid(), name:'马克思主义基本原理',    day:3, start:'15:45', end:'17:10', teacher:'谷耀宝', room:'C5-101',        building:'C5' },
-    { id:uid(), name:'AI氛围编程',           day:3, start:'19:00', end:'20:20', teacher:'郭云镝', room:'C5-466 机房',   building:'C5' },
+    { id:uid(), name:'高等数学',              day:3, start:'08:30', end:'09:55', teacher:'张三', room:'C5-105',         building:'C5' },
+    { id:uid(), name:'体育俱乐部1',            day:3, start:'14:00', end:'15:25', teacher:'陈七', room:'D2-2楼羽毛球馆', building:'C5' },
+    { id:uid(), name:'马克思主义基本原理',      day:3, start:'15:45', end:'17:10', teacher:'赵八', room:'C5-101',         building:'C5' },
+    { id:uid(), name:'AI氛围编程',             day:3, start:'19:00', end:'20:20', teacher:'夏九', room:'C5-466机房',     building:'C5' },
     /* 周四 */
-    { id:uid(), name:'计算机与人工智能基础', day:4, start:'10:15', end:'11:40', teacher:'肖婧',   room:'C5-462 机房',   building:'C5' },
-    /* 周五 */
-    { id:uid(), name:'大学英语',            day:5, start:'14:00', end:'15:25', teacher:'徐柳',   room:'C5-413',        building:'C5' }
+    { id:uid(), name:'计算机与人工智能基础',    day:4, start:'10:15', end:'11:40', teacher:'肖十', room:'C5-101',         building:'C5' }
+    /* 周五、周六、周日：无课 */
   ];
 }
 
@@ -939,7 +994,10 @@ function toast(msg, type){
     setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 260);
   }, 2600);
 }
+/* 仅「未录入课程信息」引导弹窗关闭时，自动退回身份选择首页 */
+var noDataModalOpen = false;
 function openModal(title, bodyHTML, footHTML, aboveGate){
+  noDataModalOpen = false;
   $('m-title').textContent = title;
   $('m-body').innerHTML = bodyHTML;
   $('m-foot').innerHTML = footHTML || '<button class="btn sec" data-act="close-modal">关闭</button>';
@@ -947,8 +1005,14 @@ function openModal(title, bodyHTML, footHTML, aboveGate){
   $('mask').classList.add('on');
 }
 function closeModal(){
+  var backHome = noDataModalOpen;
+  noDataModalOpen = false;
   $('mask').classList.remove('on');
   $('mask').classList.remove('above-gate');
+  if(backHome){
+    $('gate').style.display = 'flex';
+    document.body.classList.add('gated');
+  }
 }
 /* 点击「我是学生 / 我是老师」后，用页面内的姓名弹窗代替浏览器 prompt */
 function openNameModal(role){
@@ -987,6 +1051,7 @@ function showNoDataModal(name){
   openModal('未录入课程信息', body,
     '<button class="btn sec" data-act="close-modal-home">稍后再说</button>' +
     '<button class="btn" data-act="goto-schedule">去录入课程</button>');
+  noDataModalOpen = true;
 }
 
 /* =========================================================
@@ -1368,12 +1433,13 @@ function refreshSelects(){
   }).join('');
   sel.value = keep;
 
-  // 请假日期星期快捷标签（点击填入最近的一个该星期，含今天）
+  // 请假日期星期指示（只读，按已填日期点亮对应星期）
   var chips = $('lv-daychips');
   if(chips){
     chips.innerHTML = [1,2,3,4,5,6,7].map(function(d){
-      return '<button type="button" class="day-chip" data-act="pick-day" data-day="' + d + '">' + dayName(d) + '</button>';
+      return '<span class="day-chip" data-day="' + d + '">' + dayName(d) + '</span>';
     }).join('');
+    highlightDayChips();
   }
 
   // 笔记所属课程
@@ -1421,9 +1487,12 @@ function renderLeave(){
       '<div class="meta">' +
         '<span>老师：' + esc(l.teacher || '未填') + '</span>' +
         '<span>日期：' + esc(l.date) + '</span>' +
-        '<span>节次：' + esc(periodText(l.p1, l.p2)) + '</span>' +
+        '<span>节次：' + esc(periodsText(l)) + '</span>' +
       '</div>' +
       '<div class="body">' + esc(l.reason || '（无事由）') + '</div>' +
+      '<div class="row end" style="margin-top:10px">' +
+        '<button class="btn sec sm" data-act="withdraw-leave" data-id="' + esc(l.id) + '">撤回</button>' +
+      '</div>' +
     '</div>';
   }).join('');
 }
@@ -1481,7 +1550,7 @@ function renderApproval(){
       '<div class="meta">' +
         '<span>任课老师：' + esc(l.teacher || '未填') + '</span>' +
         '<span>日期：' + esc(l.date) + '</span>' +
-        '<span>节次：' + esc(periodText(l.p1, l.p2)) + '</span>' +
+        '<span>节次：' + esc(periodsText(l)) + '</span>' +
       '</div>' +
       '<div class="body">' + esc(l.reason || '（无事由）') + '</div>' +
       (l.status === '待审批'
@@ -1853,8 +1922,19 @@ document.addEventListener('click', function(e){
       $('gate').style.display = 'flex';
       document.body.classList.add('gated');
       break;
+    case 'toggle-period':
+      el.classList.toggle('on');
+      break;
     case 'tab':
       switchView(el.getAttribute('data-view'));
+      break;
+    case 'goto-map':
+      /* 顶部栏地图 Logo：一键回到校园地图 */
+      if(state.profile.role === 'teacher'){
+        toast('教师端仅用于审批请假，请切换到学生端查看地图', 'warn');
+        break;
+      }
+      switchView('map');
       break;
     case 'day':
       state.currentDay = Number(el.getAttribute('data-day'));
@@ -1878,8 +1958,16 @@ document.addEventListener('click', function(e){
       e.stopPropagation();
       var cid = el.getAttribute('data-id');
       var cc = courseById(cid);
-      if(!window.confirm('确定删除课程「' + (cc ? cc.name : '') + '」吗？')) return;
-      state.courses = state.courses.filter(function(c){ return c.id !== cid; });
+      openModal('确定删除课程「' + (cc ? cc.name : '') + '」吗？',
+        '<p class="sub" style="margin:0">删除后该课程将从课表与地图中移除，此操作不可撤销。</p>',
+        '<button class="btn sec" data-act="close-modal">取消</button>' +
+        '<button class="btn danger" data-act="confirm-del-course" data-id="' + esc(cid) + '">确定删除</button>');
+      break;
+    }
+    case 'confirm-del-course': {
+      var did = el.getAttribute('data-id');
+      closeModal();
+      state.courses = state.courses.filter(function(c){ return c.id !== did; });
       saveState();
       renderAll();
       toast('课程已删除');
@@ -1901,12 +1989,14 @@ document.addEventListener('click', function(e){
       closeModal();
       break;
     case 'goto-schedule':
+      /* 去录入课程：留在系统内，不退回首页 */
+      noDataModalOpen = false;
       closeModal();
       switchView('schedule');
       break;
     case 'close-modal-home':
+      /* 「稍后再说」与 × / 遮罩 / Esc 一样，关闭后统一回到身份选择首页 */
       closeModal();
-      /* 未录入课表的用户点"稍后再说"，退回身份选择页（第一页） */
       $('gate').style.display = 'flex';
       document.body.classList.add('gated');
       break;
@@ -1942,14 +2032,9 @@ document.addEventListener('click', function(e){
       break;
     case 'reset-leave':
       $('leave-form').reset();
-      $('lv-date').value = todayISO();
+      clearLeavePeriods();
+      highlightDayChips();
       break;
-    case 'pick-day': {
-      var pd = nextDayDate(el.getAttribute('data-day'));
-      var pm = pd.getMonth() + 1, pdd = pd.getDate();
-      $('lv-date').value = pd.getFullYear() + '-' + (pm < 10 ? '0' + pm : pm) + '-' + (pdd < 10 ? '0' + pdd : pdd);
-      break;
-    }
     case 'reset-note':
       $('note-form').reset();
       $('nt-date').value = todayISO();
@@ -1985,6 +2070,27 @@ document.addEventListener('click', function(e){
       }, 120);
       break;
     }
+    case 'withdraw-leave': {
+      var wid = el.getAttribute('data-id');
+      var wLeave = null;
+      for(var wi = 0; wi < state.leaves.length; wi++){
+        if(state.leaves[wi].id === wid){ wLeave = state.leaves[wi]; break; }
+      }
+      if(!wLeave) break;
+      /* 教师已审批（已批准 / 已驳回）的申请不能撤回 */
+      if(wLeave.status !== '待审批'){
+        openModal('该申请已审批',
+          '<p class="sub" style="margin:0">教师已处理该申请，无法撤回。</p>',
+          '<button class="btn" data-act="close-modal">知道了</button>');
+        break;
+      }
+      state.leaves = state.leaves.filter(function(l){ return l.id !== wid; });
+      saveState();
+      renderLeave();
+      renderApproval();
+      toast('已撤回该请假申请', 'ok');
+      break;
+    }
     case 'approve':
     case 'reject': {
       var lid = el.getAttribute('data-id');
@@ -2005,14 +2111,26 @@ document.addEventListener('click', function(e){
       break;
     case 'reset-sample':
       if(state.profile.role !== 'student'){ toast('请在学生端操作', 'warn'); return; }
-      if(!window.confirm('将用演示课表覆盖「' + esc(state.profile.name || '当前账号') + '」的课程数据，确定吗？')) return;
+      openModal('确定恢复示例数据吗？',
+        '<p class="sub" style="margin:0">将用演示课表覆盖「' + esc(state.profile.name || '当前账号') + '」的课程数据，当前课表会被替换。</p>',
+        '<button class="btn sec" data-act="close-modal">取消</button>' +
+        '<button class="btn danger" data-act="confirm-reset-sample">确定恢复</button>');
+      break;
+    case 'confirm-reset-sample':
+      closeModal();
       state.courses = sampleCourses();
       saveState();
       renderAll();
       toast('已载入演示课表到当前账号', 'ok');
       break;
     case 'clear-all':
-      if(!window.confirm('将清空「' + esc(state.profile.name || '当前账号') + '」的全部课程与笔记，并清空所有请假记录，确定吗？')) return;
+      openModal('确定清空全部数据吗？',
+        '<p class="sub" style="margin:0">将清空「' + esc(state.profile.name || '当前账号') + '」的全部课程与笔记，并清空所有请假记录，此操作不可撤销。</p>',
+        '<button class="btn sec" data-act="close-modal">取消</button>' +
+        '<button class="btn danger" data-act="confirm-clear-all">确定清空</button>');
+      break;
+    case 'confirm-clear-all':
+      closeModal();
       state.courses = []; state.leaves = []; state.notes = [];
       saveState();
       renderAll();
@@ -2066,9 +2184,9 @@ document.addEventListener('submit', function(e){
     e.preventDefault();
     var f2 = new FormData(form);
     var teacher = String(f2.get('teacher') || '').trim();
-    var p1 = Number(f2.get('p1')), p2 = Number(f2.get('p2'));
+    var periods = selectedPeriods();
     if(!teacher){ toast('请填写任课老师', 'warn'); return; }
-    if(p2 < p1){ toast('结束节次不能早于起始节次', 'warn'); return; }
+    if(!periods.length){ toast('请选择请假节次', 'warn'); return; }
 
     /* 关联课程必选 */
     var cid = String(f2.get('courseId') || '');
@@ -2078,7 +2196,7 @@ document.addEventListener('submit', function(e){
 
     /* 关联了课程时，按上课开始时间判断：时间已过则不可请假 */
     if(course){
-      var lvDate = String(f2.get('date') || todayISO());
+      var lvDate = String(f2.get('date') || '');
       var clsStart = parseDateTime(lvDate, course.start);
       if(clsStart && clsStart.getTime() <= Date.now()){
         openModal('无法提交请假',
@@ -2095,15 +2213,16 @@ document.addEventListener('submit', function(e){
       courseId: cid,
       courseName: course ? course.name : '',
       type: String(f2.get('type') || '事假'),
-      date: String(f2.get('date') || todayISO()),
-      p1: p1, p2: p2,
+      date: String(f2.get('date') || ''),
+      periods: periods,
       reason: String(f2.get('reason') || '').trim(),
       status: '待审批',
       createdAt: Date.now()
     });
     saveState();
     form.reset();
-    $('lv-date').value = todayISO();
+    clearLeavePeriods();
+    highlightDayChips();
     renderLeave();
     renderApproval();
     toast('提交成功，当前状态：待审批', 'ok');
@@ -2141,6 +2260,22 @@ $('import-file').addEventListener('change', function(e){
 /* 笔记筛选 */
 $('note-filter').addEventListener('change', renderNotes, false);
 
+/* 选好关联课程后，自动带出该课程的任课老师 */
+$('lv-course').addEventListener('change', function(){
+  var c = courseById(this.value);
+  if(c && c.teacher) $('lv-teacher').value = c.teacher;
+}, false);
+
+/* 点击请假日期框的任意空白处，直接弹出日历选择 */
+$('lv-date').addEventListener('click', function(){
+  if(typeof this.showPicker === 'function'){
+    try{ this.showPicker(); }catch(err){}
+  }
+}, false);
+/* 选好请假日期后，点亮对应的星期标签 */
+$('lv-date').addEventListener('change', highlightDayChips, false);
+$('lv-date').addEventListener('input', highlightDayChips, false);
+
 /* 窗口尺寸变化时重算悬浮卡位置 */
 window.addEventListener('resize', function(){
   clearTimeout(window.__rz);
@@ -2153,15 +2288,14 @@ window.addEventListener('resize', function(){
 (function init(){
   state = loadState();
 
-  // 节次下拉 1-12
-  var p1 = $('lv-p1'), p2 = $('lv-p2');
-  for(var i = 1; i <= 12; i++){
-    var o1 = document.createElement('option'); o1.value = i; o1.textContent = '第 ' + i + ' 节';
-    var o2 = document.createElement('option'); o2.value = i; o2.textContent = '第 ' + i + ' 节';
-    p1.appendChild(o1); p2.appendChild(o2);
+  /* 请假节次：1-12 节可多选，默认一节都不选 */
+  var pbox = $('lv-periods'), ph = '';
+  for(var pi = 1; pi <= 12; pi++){
+    ph += '<button type="button" class="day-chip" data-act="toggle-period" data-p="' + pi + '">第 ' + pi + ' 节</button>';
   }
-  p1.value = 1; p2.value = 2;
-  $('lv-date').value = todayISO();
+  pbox.innerHTML = ph;
+  /* 请假日期与其它空输入框一样保持空白，不按当天日期预填 */
+  $('lv-date').value = '';
   $('nt-date').value = todayISO();
 
   document.body.classList.add('gated');
