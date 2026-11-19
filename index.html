@@ -146,6 +146,16 @@ p.sub{margin:0;color:var(--muted);font-size:13px}
 .daybar button:hover{background:var(--brand-soft);color:var(--brand)}
 .daybar button.on{background:var(--brand);color:#fff}
 .daybar button.today::after{content:"今天";font-size:10px;margin-left:5px;opacity:.75}
+/* 课表每列底部的添加课程加号（小而居中） */
+.wcol .add-slot{
+  display:flex;align-items:center;justify-content:center;
+  width:30px;height:30px;margin:14px auto 4px;
+  border:1.5px dashed var(--line);border-radius:50%;
+  background:transparent;color:var(--muted);font-size:19px;line-height:1;
+  cursor:pointer;transition:.15s;
+}
+.wcol .add-slot:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);transform:scale(1.08)}
+.wcol .add-slot:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
 /* ---------- 地图 ---------- */
 .map-wrap{position:relative;width:100%;background:#eaf1ea}
@@ -485,76 +495,97 @@ body,.card,.tab,.daybar,.item,.ccard,.wcol,.modal{
         <svg class="map-svg" viewBox="0 0 1000 760" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="gGrass" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#dff0dc"/><stop offset="1" stop-color="#cfe8d4"/>
+              <stop offset="0" stop-color="#e4f1df"/><stop offset="1" stop-color="#cee6d3"/>
             </linearGradient>
             <linearGradient id="gWater" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#bfe3f5"/><stop offset="1" stop-color="#a5d5ee"/>
+              <stop offset="0" stop-color="#bfe6f7"/><stop offset="1" stop-color="#9ed3ec"/>
+            </linearGradient>
+            <linearGradient id="gHill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#b7d5ac"/><stop offset="1" stop-color="#d8e9cb"/>
             </linearGradient>
           </defs>
 
-          <!-- 底色 -->
           <rect x="0" y="0" width="1000" height="760" fill="url(#gGrass)"/>
 
-          <!-- 淡水河（西北侧） -->
-          <path d="M0 55 C 120 40, 220 85, 330 62 C 380 52, 420 60, 470 66" fill="none" stroke="url(#gWater)" stroke-width="34" stroke-linecap="round"/>
-          <text x="70" y="105" font-size="15" fill="#4a7f9c" font-weight="600">淡水河</text>
+          <!-- 西北山体与生态区 -->
+          <path d="M0 0 H330 C270 45 210 70 165 118 C110 160 60 185 0 196 Z" fill="url(#gHill)"/>
+          <path d="M0 196 C60 185 110 160 165 118 C210 70 270 45 330 0" fill="none" stroke="#a6c999" stroke-width="3"/>
+          <text x="36" y="216" font-size="12" fill="#6d9066" font-weight="700">生态山体</text>
 
-          <!-- 绿地与公园 -->
-          <rect x="35" y="120" width="170" height="90" rx="18" fill="#d5e9d2"/>
-          <text x="120" y="158" text-anchor="middle" font-size="12.5" fill="#7d9c78" font-weight="600">隔水生态</text>
-          <text x="120" y="176" text-anchor="middle" font-size="12.5" fill="#7d9c78" font-weight="600">海绵示范区</text>
-          <rect x="755" y="275" width="210" height="145" rx="20" fill="#d5e9d2"/>
-          <text x="860" y="352" text-anchor="middle" font-size="15" fill="#7d9c78" font-weight="600">团心公园</text>
-          <rect x="700" y="650" width="265" height="70" rx="18" fill="#d5e9d2"/>
-          <text x="832" y="692" text-anchor="middle" font-size="15" fill="#7d9c78" font-weight="600">田头山</text>
-          <rect x="495" y="150" width="180" height="100" rx="14" fill="#e3e9df"/>
-          <text x="585" y="196" text-anchor="middle" font-size="13" fill="#9aa694" font-weight="600">竹韵花园</text>
+          <!-- 淡水河 -->
+          <path d="M0 58 C 120 40, 220 88, 340 60 C 390 48, 430 58, 486 70" fill="none" stroke="url(#gWater)" stroke-width="44" stroke-linecap="round"/>
+          <path d="M0 58 C 120 40, 220 88, 340 60 C 390 48, 430 58, 486 70" fill="none" stroke="#e3f5fc" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+          <text x="78" y="112" font-size="16" fill="#3f7c9b" font-weight="700">淡水河</text>
 
-          <!-- 小湖（B 区南侧） -->
-          <ellipse cx="150" cy="565" rx="48" ry="30" fill="url(#gWater)"/>
-          <text x="150" y="571" text-anchor="middle" font-size="14" fill="#4a7f9c" font-weight="600">湖</text>
+          <!-- 湖泊与公园 -->
+          <ellipse cx="150" cy="563" rx="55" ry="33" fill="url(#gWater)"/>
+          <text x="150" y="569" text-anchor="middle" font-size="13" fill="#3f7c9b" font-weight="700">景观湖</text>
+          <rect x="500" y="148" width="172" height="86" rx="13" fill="#e6ece2"/>
+          <text x="586" y="188" text-anchor="middle" font-size="12.5" fill="#93a18e" font-weight="700">竹韵广场</text>
+          <text x="586" y="207" text-anchor="middle" font-size="11" fill="#a7b2a0">（学生活动中心）</text>
 
-          <!-- 道路 -->
-          <g stroke="#ffffff" stroke-linecap="round">
-            <path d="M470 128 V 722" stroke-width="26"/>
-            <path d="M70 460 H 950" stroke-width="26"/>
-            <path d="M70 130 H 950" stroke-width="14"/>
-            <path d="M70 300 H 950" stroke-width="14"/>
-            <path d="M230 300 V 722" stroke-width="14"/>
-            <path d="M715 130 V 722" stroke-width="14"/>
-            <path d="M0 740 H 1000" stroke-width="26"/>
+          <!-- 区域底色 -->
+          <path d="M26 188 H252 L262 452 H32 Z" fill="#f3e9a8" opacity=".28"/>
+          <path d="M252 158 H542 L548 505 H258 Z" fill="#f6c98e" opacity=".26"/>
+          <path d="M542 415 H900 L905 625 H548 Z" fill="#8fd9d0" opacity=".26"/>
+          <path d="M786 34 H966 V338 H792 Z" fill="#9fbdf0" opacity=".3"/>
+          <path d="M72 600 H352 L360 748 H60 Z" fill="#eeb6cf" opacity=".28"/>
+
+          <!-- 道路网 -->
+          <g stroke="#ffffff" stroke-linecap="round" fill="none">
+            <path d="M470 118 V 740" stroke-width="28"/>
+            <path d="M60 462 H 950" stroke-width="28"/>
+            <path d="M60 132 H 950" stroke-width="15"/>
+            <path d="M60 300 H 950" stroke-width="15"/>
+            <path d="M232 300 V 740" stroke-width="15"/>
+            <path d="M716 132 V 740" stroke-width="15"/>
+            <path d="M40 740 H 970" stroke-width="28"/>
+            <path d="M60 660 H 470" stroke-width="11"/>
+            <path d="M470 350 H 950" stroke-width="11"/>
+            <path d="M330 132 V 300" stroke-width="11"/>
           </g>
-          <g stroke="#e2e8df" stroke-width="2" stroke-dasharray="10 12">
-            <path d="M470 128 V 722"/><path d="M70 460 H 950"/>
+          <g stroke="#dfe7dc" stroke-width="2" stroke-dasharray="10 12" fill="none">
+            <path d="M470 118 V 740"/><path d="M60 462 H 950"/>
           </g>
-          <text x="80" y="726" font-size="13" fill="#a8b0a0" font-weight="600">聚龙路</text>
+          <text x="758" y="455" font-size="12.5" fill="#a3ab9d" font-weight="700">鹏城路</text>
+          <text x="812" y="618" font-size="11.5" fill="#a3ab9d" font-weight="700">田头山一路</text>
 
-          <!-- 南门 -->
-          <g>
-            <rect x="418" y="688" width="110" height="30" rx="8" fill="#ffffff" stroke="#c8d6c4" stroke-width="2"/>
-            <text x="473" y="709" text-anchor="middle" font-size="15" fill="#5a7a56" font-weight="700">学校南门</text>
-          </g>
+          <!-- 操场（D 区体育馆旁） -->
+          <rect x="910" y="452" width="78" height="132" rx="34" fill="#d98268" opacity=".9"/>
+          <rect x="920" y="462" width="58" height="112" rx="27" fill="#8ecb75"/>
+          <text x="949" y="601" text-anchor="middle" font-size="11" fill="#6f9870" font-weight="700">运动场</text>
+
+          <!-- 广场与出入口 -->
+          <text x="356" y="298" font-size="11" fill="#8a9a84" font-weight="700">东门入口</text>
+          <text x="500" y="356" font-size="11" fill="#8a9a84" font-weight="700">2 号门</text>
+          <text x="238" y="586" font-size="11" fill="#8a9a84" font-weight="700">南入口</text>
 
           <!-- 地铁站 -->
           <g>
-            <rect x="497" y="606" width="172" height="48" rx="10" fill="#ffffff" stroke="#b9c4f2" stroke-width="2"/>
-            <text x="583" y="627" text-anchor="middle" font-size="13" fill="#3b4ba8" font-weight="700">技术大学地铁站</text>
-            <text x="583" y="645" text-anchor="middle" font-size="11.5" fill="#6f7ad0" font-weight="600">D 口 · 地铁 16 号线</text>
+            <rect x="404" y="648" width="184" height="46" rx="10" fill="#ffffff" stroke="#b9c4f2" stroke-width="2"/>
+            <text x="496" y="668" text-anchor="middle" font-size="13" fill="#3b4ba8" font-weight="700">技术大学地铁站</text>
+            <text x="496" y="686" text-anchor="middle" font-size="11" fill="#6f7ad0" font-weight="600">D 口 · 地铁 16 号线</text>
           </g>
-
+          <!-- 学校南门 -->
+          <g>
+            <rect x="428" y="706" width="126" height="30" rx="8" fill="#ffffff" stroke="#c8d6c4" stroke-width="2"/>
+            <text x="491" y="727" text-anchor="middle" font-size="14" fill="#5a7a56" font-weight="700">学校南门</text>
+          </g>
           <!-- 指北针 -->
-          <g transform="translate(930,72)">
+          <g transform="translate(946,72)">
             <circle r="24" fill="#ffffff" stroke="#c8d6c4" stroke-width="2"/>
             <path d="M0 -15 L6.5 7.5 L0 2 L-6.5 7.5 Z" fill="#4f46e5"/>
             <text y="20" text-anchor="middle" font-size="11.5" fill="#5a7a56" font-weight="700">N</text>
           </g>
 
-          <!-- 区域名 -->
-          <text x="100" y="262" font-size="15" fill="#7d9c78" font-weight="600">B 区</text>
-          <text x="355" y="312" font-size="15" fill="#7d9c78" font-weight="600">C 区</text>
-          <text x="665" y="345" font-size="15" fill="#7d9c78" font-weight="600">D 区</text>
-          <text x="75" y="660" font-size="15" fill="#7d9c78" font-weight="600">A 区</text>
-          <text x="730" y="210" font-size="15" fill="#7d9c78" font-weight="600">E 区</text>
+          <!-- 区域大字 -->
+          <g font-size="34" font-weight="800" fill="#ffffff" opacity=".72" style="paint-order:stroke;stroke-width:6px;stroke-linejoin:round">
+            <text x="120" y="262" stroke="#c9b44e">B 区</text>
+            <text x="352" y="288" stroke="#d89752">C 区</text>
+            <text x="676" y="408" stroke="#4fa89e">D 区</text>
+            <text x="815" y="250" stroke="#5b7fc4">E 区</text>
+            <text x="150" y="652" stroke="#c56a95">A 区</text>
+          </g>
 
           <!-- 建筑层（由 JS 渲染） -->
           <g id="buildings-layer"></g>
@@ -770,15 +801,34 @@ var MAP_W = 1000, MAP_H = 760;
 /* 建筑坐标：按深圳技术大学真实地图校准（北在上）。
    想微调地图，只改这里即可（x/y/w/h 为地图 1000x760 坐标系） */
 var DEFAULT_BUILDINGS = [
-  { id:'C5',  short:'C5',    name:'C5 公共教学楼',       sub:'公共教学楼',     x:260, y:170, w:190, h:105, tone:'teach'   },
-  { id:'C3',  short:'C3',    name:'C3 行政与公共服务楼', sub:'行政与公共服务', x:260, y:330, w:180, h:100, tone:'admin'   },
-  { id:'C4',  short:'C4',    name:'C4 会堂',            sub:'会堂',          x:495, y:330, w:135, h:100, tone:'hall'    },
-  { id:'C00', short:'C00',   name:'C00 餐厅',           sub:'餐厅',          x:110, y:355, w:125, h:88,  tone:'canteen' },
-  { id:'C2',  short:'C2',    name:'C2 图书馆',          sub:'图书馆',         x:280, y:490, w:180, h:110, tone:'lib'     },
-  { id:'D1',  short:'D1',    name:'D1 教学楼',          sub:'教学楼',         x:545, y:480, w:155, h:110, tone:'teach'   },
-  { id:'D2',  short:'D2',    name:'D2 体育馆',          sub:'体育馆',         x:745, y:480, w:185, h:130, tone:'gym'     },
-  { id:'A1',  short:'A1',    name:'A1 宿舍（南区）',     sub:'学生宿舍',       x:130, y:615, w:185, h:100, tone:'dorm'    },
-  { id:'E23', short:'E2/E3', name:'E2/E3 宿舍（北区）',  sub:'学生宿舍(北区)', x:790, y:140, w:160, h:115, tone:'dorm'    }
+  /* A 区：学生生活区 */
+  { id:'A1',  short:'A1',    name:'A1 宿舍（南区）',   sub:'学生宿舍',       college:'学生公寓',                    x:92,  y:612, w:128, h:78, tone:'dorm'    },
+  { id:'A0',  short:'A0',    name:'A0 食堂',          sub:'食堂',           college:'食堂',                        x:92,  y:700, w:92,  h:44, tone:'canteen' },
+  { id:'A2',  short:'A2',    name:'A2 运动广场',      sub:'运动广场',       college:'体育与艺术学院',              x:238, y:640, w:100, h:82, tone:'teach'   },
+  /* B 区：教学组团 */
+  { id:'B1',  short:'B1',    name:'B1 教学楼',        sub:'教学楼',         college:'大数据与人工智能学院 · 网络与通信学院', x:30,  y:200, w:105, h:74, tone:'teach' },
+  { id:'B2',  short:'B2',    name:'B2 教学楼',        sub:'教学楼',         college:'集成电路与光电芯片学院 · 国际学院', x:150, y:182, w:108, h:80, tone:'teach' },
+  { id:'B3',  short:'B3',    name:'B3 教学楼',        sub:'教学楼',         college:'智能制造与机器人学院',         x:36,  y:296, w:108, h:82, tone:'teach'   },
+  { id:'B4',  short:'B4',    name:'B4 教学楼',        sub:'教学楼',         college:'创意设计学院',                 x:160, y:278, w:100, h:72, tone:'teach'   },
+  { id:'B6',  short:'B6',    name:'B6 教学楼',        sub:'教学楼',         college:'商学院 · 外国语学院',          x:40,  y:392, w:105, h:62, tone:'teach'   },
+  { id:'B7',  short:'B7',    name:'B7 教学楼',        sub:'教学楼',         college:'马克思主义学院',              x:160, y:372, w:100, h:70, tone:'teach'   },
+  /* C 区：公共教学与行政 */
+  { id:'C5',  short:'C5',    name:'C5 公共教学楼',    sub:'公共教学楼',     college:'公共教学（多学院共用）',       x:262, y:168, w:158, h:96, tone:'teach'   },
+  { id:'C0',  short:'C0',    name:'C0 教学楼',        sub:'教学楼',         college:'新材料与新能源学院 · 工程物理学院', x:432, y:168, w:100, h:96, tone:'teach' },
+  { id:'C00', short:'C00',   name:'C00 餐厅',         sub:'餐厅',           college:'食堂',                        x:100, y:478, w:124, h:50, tone:'canteen' },
+  { id:'C3',  short:'C3',    name:'C3 行政与公共服务楼', sub:'行政与公共服务', college:'行政办公',                  x:262, y:292, w:150, h:94, tone:'admin'   },
+  { id:'C4',  short:'C4',    name:'C4 会堂',          sub:'会堂',           college:'公共活动',                    x:432, y:292, w:104, h:94, tone:'hall'    },
+  { id:'C2',  short:'C2',    name:'C2 图书馆',        sub:'图书馆',         college:'公共教学',                    x:262, y:414, w:150, h:88, tone:'lib'     },
+  { id:'C1',  short:'C1',    name:'C1 教学楼',        sub:'教学楼',         college:'大数据与人工智能学院 · 网络空间安全学院', x:432, y:414, w:104, h:88, tone:'teach' },
+  /* D 区：工科组团与体育 */
+  { id:'D1',  short:'D1',    name:'D1 教学楼',        sub:'教学楼',         college:'智能制造与机器人学院',         x:548, y:428, w:152, h:94, tone:'teach'   },
+  { id:'D2',  short:'D2',    name:'D2 体育馆',        sub:'体育馆',         college:'体育与艺术学院',              x:714, y:418, w:174, h:114, tone:'gym'     },
+  { id:'D3',  short:'D3',    name:'D3 教学楼',        sub:'教学楼',         college:'城市交通与物流学院 · 工程物理学院', x:548, y:540, w:152, h:76, tone:'teach' },
+  { id:'D4',  short:'D4',    name:'D4 教学楼',        sub:'教学楼',         college:'药学院 · 生物医学工程学院',     x:714, y:548, w:174, h:68, tone:'teach'   },
+  /* E 区：研究生生活区 */
+  { id:'E0',  short:'E0',    name:'E0 食堂',          sub:'食堂',           college:'食堂',                        x:805, y:44,  w:110, h:62, tone:'canteen' },
+  { id:'E23', short:'E2/E3', name:'E2/E3 宿舍（北区）', sub:'学生宿舍(北区)', college:'研究生公寓',                x:800, y:130, w:148, h:78, tone:'dorm'    },
+  { id:'E1',  short:'E1',    name:'E1 公寓楼',        sub:'学生公寓',       college:'学生公寓',                    x:800, y:222, w:148, h:70, tone:'dorm'    }
 ];
 
 /* 旧版建筑 id 迁移：避免老数据里的课程找不到楼 */
@@ -875,7 +925,7 @@ function sampleCourses(){
     { id:uid(), name:'线性代数',              day:2, start:'10:15', end:'12:25', teacher:'徐三', room:'C5-122',         building:'C5' },
     /* 周三 */
     { id:uid(), name:'高等数学',              day:3, start:'08:30', end:'09:55', teacher:'张三', room:'C5-105',         building:'C5' },
-    { id:uid(), name:'体育俱乐部1',            day:3, start:'14:00', end:'15:25', teacher:'陈七', room:'D2-2楼羽毛球馆', building:'C5' },
+    { id:uid(), name:'体育俱乐部1',            day:3, start:'14:00', end:'15:25', teacher:'陈七', room:'D2-2楼羽毛球馆', building:'D2' },
     { id:uid(), name:'马克思主义基本原理',      day:3, start:'15:45', end:'17:10', teacher:'赵八', room:'C5-101',         building:'C5' },
     { id:uid(), name:'AI氛围编程',             day:3, start:'19:00', end:'20:20', teacher:'夏九', room:'C5-466机房',     building:'C5' },
     /* 周四 */
@@ -948,9 +998,14 @@ function normalize(s){
       }
     }
   }
-  /* 课程名与老师姓名更正每次加载都跑，保证所有已录入用户的旧数据也能同步 */
+  /* 课程名、老师与旧教学楼编号更正：每次加载都跑，覆盖所有已录入用户 */
   Object.keys(s.users).forEach(function(k){
-    applyCoursePatch(s.users[k].courses || []);
+    var u = s.users[k];
+    if(!u || !Array.isArray(u.courses)) return;
+    u.courses.forEach(function(c){
+      if(c && BUILDING_MIGRATE[c.building]) c.building = BUILDING_MIGRATE[c.building];
+    });
+    applyCoursePatch(u.courses);
   });
 
   /* 运行时课程/笔记默认空（进入学生端时按用户名加载），旧版顶层数据保留以便直接导入显示 */
@@ -1123,14 +1178,28 @@ function toggleTheme(){
    ========================================================= */
 function findBuilding(key){
   if(!key) return null;
-  var k = String(key).trim().toLowerCase();
+  /* 容错：忽略大小写、空格、横杠等写法，D-2 / D2体育馆 / 体育馆 都能识别 */
+  var norm = function(s){
+    return String(s == null ? '' : s)
+      .toLowerCase()
+      .replace(/[\s\-—_·./\\()（）【】\[\]]/g, '')
+      .replace(/[０-９]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
+  };
+  var k = norm(key);
+  if(!k) return null;
   var list = state.buildings;
+  /* 1. 编号 / 简称 / 名称 / 类别，标准化后完全相等 */
   for(var i = 0; i < list.length; i++){
     var b = list[i];
-    if(String(b.id).toLowerCase() === k || String(b.name).toLowerCase() === k || String(b.short).toLowerCase() === k) return b;
+    if(norm(b.id) === k || norm(b.short) === k || norm(b.name) === k || norm(b.sub) === k) return b;
   }
+  /* 2. 输入里含建筑编号（如「D2-2楼羽毛球馆」），或建筑名含输入内容（如「体育」） */
   for(var j = 0; j < list.length; j++){
-    if(String(list[j].name).toLowerCase().indexOf(k) > -1) return list[j];
+    var b2 = list[j];
+    var id = norm(b2.id), short = norm(b2.short), name = norm(b2.name), sub = norm(b2.sub);
+    if((id && k.indexOf(id) > -1) || (short && k.indexOf(short) > -1) ||
+       (name && k.indexOf(name) > -1) || (sub && k.indexOf(sub) > -1) ||
+       (name && name.indexOf(k) > -1) || (sub && sub.indexOf(k) > -1)) return b2;
   }
   return null;
 }
@@ -1167,15 +1236,6 @@ function courseThisWeekDate(day){
   var diff = Number(day) - cur;
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
 }
-/* 最近的一个该星期几的日期（含今天；已过则取下周同一天） */
-function nextDayDate(day){
-  var now = new Date();
-  var cur = now.getDay() === 0 ? 7 : now.getDay();
-  var diff = Number(day) - cur;
-  if(diff < 0) diff += 7;
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
-}
-
 /* =========================================================
    4. 渲染：顶部与导航
    ========================================================= */
@@ -1244,6 +1304,10 @@ function renderBuildings(){
     g.setAttribute('data-act', 'open-building');
     g.setAttribute('data-id', b.id);
 
+    var tip = document.createElementNS(SVGNS, 'title');
+    tip.textContent = b.name + (b.college ? '（' + b.college + '）' : '');
+    g.appendChild(tip);
+
     var rect = document.createElementNS(SVGNS, 'rect');
     rect.setAttribute('class', 'bld-box');
     rect.setAttribute('x', b.x); rect.setAttribute('y', b.y);
@@ -1254,25 +1318,45 @@ function renderBuildings(){
     rect.setAttribute('stroke-width', 2);
     g.appendChild(rect);
 
+    var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    var small = b.h < 78;
     var t1 = document.createElementNS(SVGNS, 'text');
-    t1.setAttribute('x', b.x + b.w / 2);
-    t1.setAttribute('y', b.y + b.h / 2 - 4);
+    t1.setAttribute('x', cx);
+    t1.setAttribute('y', cy + (small ? -2 : -14));
     t1.setAttribute('text-anchor', 'middle');
-    t1.setAttribute('font-size', '26');
+    t1.setAttribute('font-size', small ? '20' : '23');
     t1.setAttribute('font-weight', '700');
     t1.setAttribute('fill', t.text);
     t1.textContent = b.short;
     g.appendChild(t1);
 
-    var t2 = document.createElementNS(SVGNS, 'text');
-    t2.setAttribute('x', b.x + b.w / 2);
-    t2.setAttribute('y', b.y + b.h / 2 + 20);
-    t2.setAttribute('text-anchor', 'middle');
-    t2.setAttribute('font-size', '14');
-    t2.setAttribute('fill', t.text);
-    t2.setAttribute('opacity', '0.85');
-    t2.textContent = b.sub || b.name;
-    g.appendChild(t2);
+    if(!small){
+      var t2 = document.createElementNS(SVGNS, 'text');
+      t2.setAttribute('x', cx);
+      t2.setAttribute('y', cy + 4);
+      t2.setAttribute('text-anchor', 'middle');
+      t2.setAttribute('font-size', '11');
+      t2.setAttribute('fill', t.text);
+      t2.setAttribute('opacity', '0.85');
+      t2.textContent = b.sub || b.name;
+      g.appendChild(t2);
+    }
+
+    /* 学院/用途标注：按“·”拆成最多两行，窄建筑只显示一行 */
+    var colleges = String(b.college || '').split(/\s*[·、，,]\s*/).filter(function(x){ return x; });
+    var baseY = cy + (small ? 13 : 22);
+    var lines = b.h < 58 ? 1 : 2;
+    colleges.slice(0, lines).forEach(function(txt, i){
+      var tt = document.createElementNS(SVGNS, 'text');
+      tt.setAttribute('x', cx);
+      tt.setAttribute('y', baseY + i * 12);
+      tt.setAttribute('text-anchor', 'middle');
+      tt.setAttribute('font-size', '9.5');
+      tt.setAttribute('fill', t.text);
+      tt.setAttribute('opacity', '0.9');
+      tt.textContent = txt.length > 12 ? txt.slice(0, 11) + '…' : txt;
+      g.appendChild(tt);
+    });
 
     layer.appendChild(g);
   });
@@ -1414,6 +1498,7 @@ function renderSchedule(){
         '</div>';
       }).join('');
     }
+    html += '<button type="button" class="add-slot" data-act="add-course" data-day="' + day + '" title="在' + n + '添加课程">+</button>';
     html += '</div>';
   });
   grid.innerHTML = html;
@@ -1591,28 +1676,36 @@ function renderAll(){
 /* =========================================================
    11. 表单：课程
    ========================================================= */
-function openCourseModal(){
+/* 传入 course 时为修改模式，不传时为添加模式 */
+function openCourseModal(course, presetDay){
+  var editing = !!(course && course.id);
+  var defaultDay = presetDay || state.currentDay;
+  var val = function(key, dft){
+    return esc(editing ? (course[key] == null ? '' : course[key]) : (dft || ''));
+  };
   var opts = state.buildings.map(function(b){
     return '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>';
   }).join('');
   var days = DAY_NAMES.map(function(n, i){
-    return '<option value="' + (i + 1) + '"' + (i + 1 === state.currentDay ? ' selected' : '') + '>' + n + '</option>';
+    var sel = editing ? (i + 1 === Number(course.day)) : (i + 1 === Number(defaultDay));
+    return '<option value="' + (i + 1) + '"' + (sel ? ' selected' : '') + '>' + n + '</option>';
   }).join('');
 
-  openModal('添加课程',
+  openModal(editing ? '修改课程' : '添加课程',
     '<form id="course-form">' +
+      '<input type="hidden" name="courseId" value="' + (editing ? esc(course.id) : '') + '">' +
       '<div class="form-grid">' +
-        '<div class="field full"><label for="cs-name">课程名称</label><input id="cs-name" name="name" placeholder="如：高等数学" required></div>' +
+        '<div class="field full"><label for="cs-name">课程名称</label><input id="cs-name" name="name" placeholder="如：高等数学" value="' + val('name') + '" required></div>' +
         '<div class="field"><label for="cs-day">星期</label><select id="cs-day" name="day">' + days + '</select></div>' +
-        '<div class="field"><label for="cs-building">教学楼</label><input id="cs-building" name="building" list="bld-list" value="C5" placeholder="如：C5" required><datalist id="bld-list">' + opts + '</datalist></div>' +
-        '<div class="field"><label for="cs-start">开始时间</label><input id="cs-start" name="start" type="time" value="08:00" required></div>' +
-        '<div class="field"><label for="cs-end">结束时间</label><input id="cs-end" name="end" type="time" value="09:40" required></div>' +
-        '<div class="field"><label for="cs-teacher">任课老师</label><input id="cs-teacher" name="teacher" placeholder="如：张老师"></div>' +
-        '<div class="field"><label for="cs-room">教室</label><input id="cs-room" name="room" placeholder="如：C5-301"></div>' +
+        '<div class="field"><label for="cs-building">教学楼</label><input id="cs-building" name="building" list="bld-list" value="' + val('building', 'C5') + '" placeholder="如：C5" required><datalist id="bld-list">' + opts + '</datalist></div>' +
+        '<div class="field"><label for="cs-start">开始时间</label><input id="cs-start" name="start" type="time" value="' + val('start', '08:00') + '" required></div>' +
+        '<div class="field"><label for="cs-end">结束时间</label><input id="cs-end" name="end" type="time" value="' + val('end', '09:40') + '" required></div>' +
+        '<div class="field"><label for="cs-teacher">任课老师</label><input id="cs-teacher" name="teacher" placeholder="如：张老师" value="' + val('teacher') + '"></div>' +
+        '<div class="field"><label for="cs-room">教室</label><input id="cs-room" name="room" placeholder="如：C5-301" value="' + val('room') + '"></div>' +
       '</div>' +
       '<div class="row end" style="margin-top:18px">' +
         '<button type="button" class="btn sec" data-act="close-modal">取消</button>' +
-        '<button type="submit" class="btn">保存课程</button>' +
+        '<button type="submit" class="btn">' + (editing ? '保存修改' : '保存课程') + '</button>' +
       '</div>' +
     '</form>', '');
 }
@@ -1793,11 +1886,14 @@ function openBuildingModal(id){
     return cb && cb.id === b.id;
   });
 
-  var body;
+  var body = '<div class="notice ok" style="margin-bottom:12px">' +
+    '<svg class="icon"><use href="#i-pin"/></svg>' +
+    '<div>所属学院 / 用途：<b>' + esc(b.college || '未标注') + '</b></div>' +
+  '</div>';
   if(!list.length){
-    body = '<div class="empty">' + esc(dayName(state.currentDay)) + '在「' + esc(b.name) + '」没有安排课程</div>';
+    body += '<div class="empty">' + esc(dayName(state.currentDay)) + '在「' + esc(b.name) + '」没有安排课程</div>';
   }else{
-    body = list.map(function(c){
+    body += list.map(function(c){
       return '<div class="ccard">' +
         '<div class="cname">' + esc(c.name) + '</div>' +
         '<div class="cmeta"><svg class="icon" style="width:12px;height:12px;vertical-align:-1px"><use href="#i-clock"/></svg> 上课时间：' + esc((c.start || '?') + ' - ' + (c.end || '?')) + '</div>' +
@@ -1819,7 +1915,9 @@ function openCourseModalById(id){
 
   var detail;
   if(b){
-    detail = '位置：<b>' + esc(b.name) + '</b><br>教室：' + esc(c.room || '未录入') +
+    detail = '位置：<b>' + esc(b.name) + '</b>' +
+             (b.college ? '<br>所属学院：' + esc(b.college) : '') +
+             '<br>教室：' + esc(c.room || '未录入') +
              '<br>任课老师：' + esc(c.teacher || '未录入');
   }else{
     detail = '该课程的教学楼未在地图中找到，请检查课程信息<br>当前填写：' + esc(c.building || '（空）');
@@ -1838,6 +1936,7 @@ function openCourseModalById(id){
 
   openModal('课程详情', body,
     '<button class="btn sec" data-act="close-modal">关闭</button>' +
+    '<button class="btn sec" data-act="edit-course" data-id="' + esc(c.id) + '">修改</button>' +
     '<button class="btn" data-act="goto-leave" data-teacher="' + esc(c.teacher || '') + '" data-id="' + esc(c.id) + '">向' + esc(c.teacher || '老师') + '请假</button>');
 }
 
@@ -1983,8 +2082,13 @@ document.addEventListener('click', function(e){
       break;
     }
     case 'add-course':
-      openCourseModal();
+      openCourseModal(null, el.getAttribute('data-day'));
       break;
+    case 'edit-course': {
+      var editCourse = courseById(el.getAttribute('data-id'));
+      if(editCourse) openCourseModal(editCourse);
+      break;
+    }
     case 'close-modal':
       closeModal();
       break;
@@ -2163,20 +2267,31 @@ document.addEventListener('submit', function(e){
     var fd = new FormData(form);
     var name = String(fd.get('name') || '').trim();
     if(!name){ toast('请填写课程名称', 'warn'); return; }
-    state.courses.push({
-      id: uid(),
+    var data = {
       name: name,
       day: Number(fd.get('day')),
-      start: fd.get('start'),
-      end: fd.get('end'),
+      start: String(fd.get('start') || ''),
+      end: String(fd.get('end') || ''),
       teacher: String(fd.get('teacher') || '').trim(),
       room: String(fd.get('room') || '').trim(),
       building: String(fd.get('building') || '').trim()
-    });
+    };
+    var editId = String(fd.get('courseId') || '');
+    var msg;
+    if(editId){
+      var target = courseById(editId);
+      if(!target){ toast('该课程已不存在', 'warn'); closeModal(); renderAll(); return; }
+      for(var k in data){ if(Object.prototype.hasOwnProperty.call(data, k)) target[k] = data[k]; }
+      msg = '课程已更新：' + name;
+    }else{
+      data.id = uid();
+      state.courses.push(data);
+      msg = '课程已添加：' + name;
+    }
     saveState();
     closeModal();
     renderAll();
-    toast('课程已添加：' + name, 'ok');
+    toast(msg, 'ok');
     return;
   }
 
