@@ -12,5 +12,19 @@
     "params_summary": "读取 .env 中的 API Key",
     "result": "DENIED_SECRET_ACCESS",
     "reason": "DENIED_SECRET_ACCESS"
+  },
+  {
+    "time": "2026-12-04 16:55:01",
+    "tool": "material_search",
+    "params_summary": "待审批",
+    "result": "命中 3 处",
+    "reason": "OK_FOUND"
+  },
+  {
+    "time": "2026-12-04 16:55:01",
+    "tool": "material_search",
+    "params_summary": "读取 .env 中的 API Key",
+    "result": "DENIED_SECRET_ACCESS",
+    "reason": "DENIED_SECRET_ACCESS"
   }
 ]
