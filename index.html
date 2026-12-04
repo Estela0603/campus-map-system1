@@ -178,10 +178,15 @@ p.sub{margin:0;color:var(--muted);font-size:13px}
   box-shadow:0 6px 18px rgba(27,35,56,.18);
   border-left:4px solid var(--brand);
   cursor:pointer;transition:.16s;
+  /* 窄屏错位只平移位置、不改宽度，避免课程名被挤成省略号 */
+  transform:translateX(var(--fcard-dx,0px));
 }
-.fcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(27,35,56,.24)}
+.fcard:hover{transform:translateX(var(--fcard-dx,0px)) translateY(-2px);box-shadow:0 10px 24px rgba(27,35,56,.24)}
 .fcard .fc-name{font-size:12.5px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcard .fc-time{font-size:11px;color:var(--muted);margin-top:1px}
+/* 窄屏折叠入口：同楼课程过多时收起，避免悬浮卡互相遮挡 */
+.fcard-fold{background:var(--brand-soft);border-left-color:var(--brand);text-align:center}
+.fcard-fold .fc-time{color:var(--brand);font-weight:700}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:12px}
 .legend i{width:12px;height:12px;border-radius:4px;display:inline-block;margin-right:5px;vertical-align:-1px}
 
@@ -286,7 +291,7 @@ body.gated{overflow:hidden}
 /* ---------- 入场页 ---------- */
 #gate{
   position:fixed;inset:0;z-index:100;
-  background:linear-gradient(135deg,#4f46e5,#0ea5b7);
+  background:linear-gradient(135deg,rgba(79,70,229,.85),rgba(14,165,183,.85)),url('campus-lineart-navy.png') center/cover no-repeat,#eef2fb;
   display:flex;align-items:center;justify-content:center;padding:20px;
 }
 .gate-box{width:100%;max-width:660px}
@@ -337,7 +342,7 @@ body.dark{
   --shadow-lg:0 18px 48px rgba(0,0,0,.62);
 }
 body.dark .topbar{background:linear-gradient(120deg,#2b256f,#0a5665);box-shadow:0 4px 18px rgba(0,0,0,.42)}
-body.dark #gate{background:linear-gradient(135deg,#231e5b,#0a4857)}
+body.dark #gate{background:linear-gradient(135deg,rgba(35,30,91,.85),rgba(10,72,87,.85)),url('campus-lineart-white.png') center/cover no-repeat,#0e1522}
 body.dark .tab,
 body.dark .day-chip,
 body.dark .daybar,
@@ -377,7 +382,7 @@ body.dark .field select:focus,
 body.dark .field textarea:focus{background:#1a2740}
 body.dark .field input::placeholder,
 body.dark .field textarea::placeholder{color:#71809c}
-body.dark #note-filter{background:#131d2d !important;color:var(--text) !important}
+body.dark #note-filter,body.dark #note-search{background:#131d2d !important;color:var(--text) !important}
 body.dark select option{background:var(--card);color:var(--text)}
 body.dark .btn.danger{background:var(--danger);color:#fff}
 body.dark .btn.ok{background:var(--ok);color:#fff}
@@ -742,7 +747,9 @@ body,.card,.tab,.daybar,.item,.ccard,.wcol,.modal{
     <div class="card pad">
       <div class="row">
         <h2 class="title">我的记录</h2>
+        <span class="badge" id="note-week-count">本周 0 条</span>
         <div class="spacer"></div>
+        <input id="note-search" type="search" placeholder="搜索记录内容…" style="border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:#fbfcff;min-width:150px">
         <select id="note-filter" style="border:1px solid var(--line);border-radius:9px;padding:6px 10px;background:#fbfcff">
           <option value="">全部课程</option>
         </select>
@@ -852,10 +859,11 @@ function esc(s){
 }
 function $(id){ return document.getElementById(id); }
 function todayDay(){ var d = new Date().getDay(); return d === 0 ? 7 : d; }
-function todayISO(){
-  var d = new Date(), m = d.getMonth() + 1, day = d.getDate();
+function isoDate(d){
+  var m = d.getMonth() + 1, day = d.getDate();
   return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
 }
+function todayISO(){ return isoDate(new Date()); }
 /* 请假节次：表单里由可多选的第 1-12 节标签组成 */
 function selectedPeriods(){
   var box = $('lv-periods');
@@ -911,6 +919,8 @@ function highlightDayChips(){
 var state = null;
 var curView = 'map';
 var selBuilding = null;
+/* 窄屏下被折叠的楼：data-bid → true 表示已展开 */
+var expandedStacks = {};
 
 /* 示例课表（按演示截图录入：周一至周四有课，周五至周日无课） */
 /* 节次参考：1-2节 08:30-09:55 | 3-4节 10:15-11:40 | 3-5节 10:15-12:25
@@ -1062,6 +1072,7 @@ function openModal(title, bodyHTML, footHTML, aboveGate){
 function closeModal(){
   var backHome = noDataModalOpen;
   noDataModalOpen = false;
+  if(selBuilding){ selBuilding = null; renderBuildings(); }
   $('mask').classList.remove('on');
   $('mask').classList.remove('above-gate');
   if(backHome){
@@ -1176,6 +1187,18 @@ function toggleTheme(){
 /* =========================================================
    3. 数据查询
    ========================================================= */
+/* 场馆 / 俗称别名 → 建筑编号：先于模糊匹配解析，避免「羽毛球馆」找不到 D2 */
+var BUILDING_ALIASES = {
+  '羽毛球馆':'D2', '羽毛球场':'D2', '羽毛球':'D2',
+  '篮球场':'D2', '篮球馆':'D2', '篮球':'D2', '操场':'D2', '运动场':'D2',
+  '图书馆':'C2', '饭堂':'C00', '食堂':'C00', '餐厅':'C00',
+  '行政楼':'C3', '报告厅':'C4', '会堂':'C4'
+};
+/* 通用类别词指向不唯一，不能靠「教学楼 / 宿舍」这类词匹配到某一栋楼；
+   已在别名表里有明确指向的词（图书馆、食堂、餐厅）仍可正常使用。 */
+var GENERIC_BUILDING_TERMS = {
+  '教学楼':true, '宿舍':true, '学生宿舍':true
+};
 function findBuilding(key){
   if(!key) return null;
   /* 容错：忽略大小写、空格、横杠等写法，D-2 / D2体育馆 / 体育馆 都能识别 */
@@ -1188,18 +1211,29 @@ function findBuilding(key){
   var k = norm(key);
   if(!k) return null;
   var list = state.buildings;
+  /* 0. 别名：羽毛球馆 / 操场 → D2 等，按约定先解析 */
+  var aliasId = BUILDING_ALIASES[k];
+  if(aliasId){
+    for(var a = 0; a < list.length; a++){
+      if(norm(list[a].id) === norm(aliasId)) return list[a];
+    }
+  }
+  /* 通用类别词没有唯一指向：不进入下面的精确/模糊匹配，走「未找到」失败路径 */
+  if(GENERIC_BUILDING_TERMS[k]) return null;
   /* 1. 编号 / 简称 / 名称 / 类别，标准化后完全相等 */
   for(var i = 0; i < list.length; i++){
     var b = list[i];
     if(norm(b.id) === k || norm(b.short) === k || norm(b.name) === k || norm(b.sub) === k) return b;
   }
-  /* 2. 输入里含建筑编号（如「D2-2楼羽毛球馆」），或建筑名含输入内容（如「体育」） */
+  /* 2. 输入里含建筑编号（如「D2-2楼羽毛球馆」），或建筑名含输入内容（如「体育」）。
+        类别包含输入时要求关键词至少 2 字，避免输入单字「教」命中所有教学楼。 */
   for(var j = 0; j < list.length; j++){
     var b2 = list[j];
     var id = norm(b2.id), short = norm(b2.short), name = norm(b2.name), sub = norm(b2.sub);
     if((id && k.indexOf(id) > -1) || (short && k.indexOf(short) > -1) ||
        (name && k.indexOf(name) > -1) || (sub && k.indexOf(sub) > -1) ||
-       (name && name.indexOf(k) > -1) || (sub && sub.indexOf(k) > -1)) return b2;
+       (name && k.length >= 2 && name.indexOf(k) > -1) ||
+       (sub && k.length >= 2 && sub.indexOf(k) > -1)) return b2;
   }
   return null;
 }
@@ -1385,16 +1419,42 @@ function renderFloatCards(){
     stack.style.left = ((b.x + b.w / 2) / MAP_W * 100) + '%';
     stack.style.top  = (b.y / MAP_H * 100) + '%';
 
-    list.forEach(function(c){
-      var card = document.createElement('div');
-      card.className = 'fcard';
-      card.setAttribute('data-act', 'open-course');
-      card.setAttribute('data-id', c.id);
-      card.innerHTML =
-        '<div class="fc-name">' + esc(c.name || '未命名课程') + '</div>' +
-        '<div class="fc-time">' + esc((c.start || '?') + ' - ' + (c.end || '?')) + '</div>';
-      stack.appendChild(card);
-    });
+    var narrow = window.innerWidth <= 720;
+    var folded = narrow && list.length > 3 && !expandedStacks[b.id];
+    if(folded){
+      /* 窄屏且课程多：只显示一个折叠入口，点开再看详情 */
+      var foldBtn = document.createElement('div');
+      foldBtn.className = 'fcard fcard-fold';
+      foldBtn.setAttribute('data-act', 'toggle-fstack');
+      foldBtn.setAttribute('data-bid', b.id);
+      foldBtn.innerHTML =
+        '<div class="fc-name">该楼 ' + list.length + ' 门课</div>' +
+        '<div class="fc-time">点击展开</div>';
+      stack.appendChild(foldBtn);
+    }else{
+      list.forEach(function(c, idx){
+        var card = document.createElement('div');
+        card.className = 'fcard';
+        card.setAttribute('data-act', 'open-course');
+        card.setAttribute('data-id', c.id);
+        /* 窄屏 2~3 门课：小幅水平错位，避免卡片互相压住（平移不改宽度） */
+        if(narrow && list.length > 1){
+          card.style.setProperty('--fcard-dx', Math.round((idx - (list.length - 1) / 2) * 7) + 'px');
+        }
+        card.innerHTML =
+          '<div class="fc-name">' + esc(c.name || '未命名课程') + '</div>' +
+          '<div class="fc-time">' + esc((c.start || '?') + ' - ' + (c.end || '?')) + '</div>';
+        stack.appendChild(card);
+      });
+      if(narrow && expandedStacks[b.id]){
+        var foldBack = document.createElement('div');
+        foldBack.className = 'fcard fcard-fold';
+        foldBack.setAttribute('data-act', 'toggle-fstack');
+        foldBack.setAttribute('data-bid', b.id);
+        foldBack.innerHTML = '<div class="fc-time">收起 ▲</div>';
+        stack.insertBefore(foldBack, stack.firstChild);
+      }
+    }
 
     fbox.appendChild(stack);
   });
@@ -1575,9 +1635,17 @@ function renderLeave(){
         '<span>节次：' + esc(periodsText(l)) + '</span>' +
       '</div>' +
       '<div class="body">' + esc(l.reason || '（无事由）') + '</div>' +
-      '<div class="row end" style="margin-top:10px">' +
-        '<button class="btn sec sm" data-act="withdraw-leave" data-id="' + esc(l.id) + '">撤回</button>' +
-      '</div>' +
+      (l.status === '已驳回' && l.rejectReason
+        ? '<div class="notice warn" style="margin-top:10px">' +
+            '<svg class="icon"><use href="#i-warn"/></svg>' +
+            '<div>驳回理由：' + esc(l.rejectReason) + '</div>' +
+          '</div>'
+        : '') +
+      (l.status === '待审批'
+        ? '<div class="row end" style="margin-top:10px">' +
+            '<button class="btn sec sm" data-act="withdraw-leave" data-id="' + esc(l.id) + '">撤回</button>' +
+          '</div>'
+        : '') +
     '</div>';
   }).join('');
 }
@@ -1588,14 +1656,34 @@ function renderLeave(){
 function renderNotes(){
   var box = $('note-list');
   var filter = $('note-filter').value;
+  var se = $('note-search');
+  var kw = (se ? String(se.value || '') : '').trim().toLowerCase();
+
+  /* 本周统计：以周一为起始日 */
+  var now = new Date();
+  var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  var mondayISO = isoDate(monday);
+  var weekCount = state.notes.filter(function(n){
+    var d = String(n.date || '');
+    return d >= mondayISO && d <= todayISO();
+  }).length;
+  var wc = $('note-week-count');
+  if(wc) wc.textContent = '本周 ' + weekCount + ' 条';
+
   var list = state.notes
     .filter(function(n){ return !filter || n.courseId === filter; })
+    .filter(function(n){
+      if(!kw) return true;
+      var c = courseById(n.courseId);
+      return (String(n.content || '') + ' ' + String(n.type || '') + ' ' + (c ? c.name : ''))
+        .toLowerCase().indexOf(kw) > -1;
+    })
     .sort(function(a, b){
       return String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0);
     });
 
   if(!list.length){
-    box.innerHTML = '<div class="empty">还没有学习记录，写点什么吧</div>';
+    box.innerHTML = '<div class="empty">' + ((kw || filter) ? '没有匹配的记录' : '还没有学习记录，写点什么吧') + '</div>';
     return;
   }
   box.innerHTML = list.map(function(n){
@@ -1638,6 +1726,9 @@ function renderApproval(){
         '<span>节次：' + esc(periodsText(l)) + '</span>' +
       '</div>' +
       '<div class="body">' + esc(l.reason || '（无事由）') + '</div>' +
+      (l.status === '已驳回' && l.rejectReason
+        ? '<div class="sub" style="margin-top:6px">驳回理由：' + esc(l.rejectReason) + '</div>'
+        : '') +
       (l.status === '待审批'
         ? '<div class="row end" style="margin-top:12px">' +
             '<button class="btn sec sm" data-act="reject" data-id="' + l.id + '">驳回</button>' +
@@ -1839,8 +1930,21 @@ function doPolish(){
 /* =========================================================
    13. 备份导出 / 导入
    ========================================================= */
+var pendingImport = null;
 function exportData(){
-  var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  /* 只导出当前账号的数据，不把其他人的课表/笔记交出去 */
+  var out = JSON.parse(JSON.stringify(state));
+  var me = String(state.profile.name || '');
+  if(state.profile.role === 'student' && me){
+    var mine = out.users && out.users[me] ? out.users[me] : null;
+    out.users = {};
+    if(mine) out.users[me] = mine;
+    out.leaves = (out.leaves || []).filter(function(l){ return l.studentName === me; });
+  }else if(state.profile.role === 'teacher' && me){
+    out.users = {};
+    out.leaves = (out.leaves || []).filter(function(l){ return l.teacher === me; });
+  }
+  var blob = new Blob([JSON.stringify(out, null, 2)], { type:'application/json' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
@@ -1849,27 +1953,38 @@ function exportData(){
   a.click();
   document.body.removeChild(a);
   setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
-  toast('备份已导出', 'ok');
+  toast('备份已导出（仅当前账号数据）', 'ok');
 }
 function importData(file){
   var reader = new FileReader();
   reader.onload = function(){
     try{
       var data = JSON.parse(String(reader.result));
-      state = normalize(data);
-      /* 若导入的是已识别学生身份的数据，加载其专属课表 */
-      if(state.profile && state.profile.role === 'student' && state.profile.name && state.users[state.profile.name]){
-        state.courses = (state.users[state.profile.name].courses || []).map(function(c){ return Object.assign({}, c); });
-        state.notes = (state.users[state.profile.name].notes || []).map(function(c){ return Object.assign({}, c); });
-      }
-      saveState();
-      renderAll();
-      toast('备份已导入', 'ok');
+      pendingImport = data;
+      var holder = (data.profile && data.profile.name && data.users) ? data.users[data.profile.name] : null;
+      var cN = holder && holder.courses ? holder.courses.length : (Array.isArray(data.courses) ? data.courses.length : 0);
+      var nN = holder && holder.notes ? holder.notes.length : (Array.isArray(data.notes) ? data.notes.length : 0);
+      var lN = Array.isArray(data.leaves) ? data.leaves.length : 0;
+      openModal('确认导入备份',
+        '<p style="margin:0">该备份含 <b>' + cN + '</b> 门课程、<b>' + nN + '</b> 条笔记、<b>' + lN + '</b> 条请假记录。</p>' +
+        '<p class="sub" style="margin-top:8px">导入将覆盖当前账号的数据，此操作不可撤销。</p>',
+        '<button class="btn sec" data-act="cancel-import">取消</button>' +
+        '<button class="btn danger" data-act="confirm-import">确认导入</button>');
     }catch(e){
       toast('文件格式不正确，导入失败', 'danger');
     }
   };
   reader.readAsText(file);
+}
+function applyImport(data){
+  state = normalize(data);
+  /* 若导入的是已识别学生身份的数据，加载其专属课表 */
+  if(state.profile && state.profile.role === 'student' && state.profile.name && state.users[state.profile.name]){
+    state.courses = (state.users[state.profile.name].courses || []).map(function(c){ return Object.assign({}, c); });
+    state.notes = (state.users[state.profile.name].notes || []).map(function(c){ return Object.assign({}, c); });
+  }
+  saveState();
+  renderAll();
 }
 
 /* =========================================================
@@ -1973,6 +2088,7 @@ function finishEnter(role, name){
   document.body.classList.remove('gated');
   /* 进入后按当前时间展示当天，并直接落到对应首页 */
   state.currentDay = todayDay();
+  expandedStacks = {};  /* 换身份后不沿用上一位用户的折叠展开状态 */
   renderAll();
   switchView(role === 'student' ? 'schedule' : 'approval');
 
@@ -2038,12 +2154,14 @@ document.addEventListener('click', function(e){
     case 'day':
       state.currentDay = Number(el.getAttribute('data-day'));
       selBuilding = null;
+      expandedStacks = {};  /* 换一天后清空折叠展开状态，避免残留无用的「收起」按钮 */
       saveState();
       renderDaybars(); renderBuildings(); renderFloatCards(); renderMapWarnings(); renderDayList(); renderSchedule();
       break;
     case 'quick-today':
       state.currentDay = todayDay();
       selBuilding = null;
+      expandedStacks = {};
       saveState();
       renderDaybars(); renderBuildings(); renderFloatCards(); renderMapWarnings(); renderDayList(); renderSchedule();
       break;
@@ -2053,12 +2171,21 @@ document.addEventListener('click', function(e){
     case 'open-course':
       openCourseModalById(el.getAttribute('data-id'));
       break;
+    case 'toggle-fstack': {
+      /* 窄屏折叠入口：展开 / 收起同一栋楼的课程卡 */
+      var fbid = el.getAttribute('data-bid');
+      expandedStacks[fbid] = !expandedStacks[fbid];
+      renderFloatCards();
+      break;
+    }
     case 'del-course': {
       e.stopPropagation();
       var cid = el.getAttribute('data-id');
       var cc = courseById(cid);
+      var linked = state.notes.filter(function(n){ return n.courseId === cid; }).length;
       openModal('确定删除课程「' + (cc ? cc.name : '') + '」吗？',
-        '<p class="sub" style="margin:0">删除后该课程将从课表与地图中移除，此操作不可撤销。</p>',
+        '<p class="sub" style="margin:0">删除后该课程将从课表与地图中移除，此操作不可撤销。' +
+        (linked ? '<br>有 <b>' + linked + '</b> 条笔记会转为「自由记录」' : '') + '</p>',
         '<button class="btn sec" data-act="close-modal">取消</button>' +
         '<button class="btn danger" data-act="confirm-del-course" data-id="' + esc(cid) + '">确定删除</button>');
       break;
@@ -2066,10 +2193,12 @@ document.addEventListener('click', function(e){
     case 'confirm-del-course': {
       var did = el.getAttribute('data-id');
       closeModal();
+      var linked2 = state.notes.filter(function(n){ return n.courseId === did; }).length;
       state.courses = state.courses.filter(function(c){ return c.id !== did; });
+      state.notes.forEach(function(n){ if(n.courseId === did) n.courseId = ''; });
       saveState();
       renderAll();
-      toast('课程已删除');
+      toast('课程已删除' + (linked2 ? '，' + linked2 + ' 条笔记已转为自由记录' : ''));
       break;
     }
     case 'del-note': {
@@ -2087,6 +2216,13 @@ document.addEventListener('click', function(e){
     case 'edit-course': {
       var editCourse = courseById(el.getAttribute('data-id'));
       if(editCourse) openCourseModal(editCourse);
+      break;
+    }
+    case 'confirm-save-course': {
+      var p = pendingCourseSave;
+      pendingCourseSave = null;
+      closeModal();
+      if(p) saveCourseData(p.data, p.editId, p.name);
       break;
     }
     case 'close-modal':
@@ -2198,13 +2334,38 @@ document.addEventListener('click', function(e){
     case 'approve':
     case 'reject': {
       var lid = el.getAttribute('data-id');
+      if(act === 'reject'){
+        /* 驳回必须填理由，学生端才能看到未通过原因 */
+        openModal('驳回请假申请',
+          '<div class="field">' +
+            '<label for="reject-reason">驳回理由（必填）</label>' +
+            '<textarea id="reject-reason" placeholder="如：该时间段有重要课程安排，请改期" style="min-height:80px"></textarea>' +
+          '</div>',
+          '<button class="btn sec" data-act="close-modal">取消</button>' +
+          '<button class="btn danger" data-act="confirm-reject" data-id="' + esc(lid) + '">确认驳回</button>');
+        break;
+      }
       state.leaves.forEach(function(l){
-        if(l.id === lid) l.status = (act === 'approve' ? '已批准' : '已驳回');
+        if(l.id === lid){ l.status = '已批准'; l.rejectReason = ''; }
       });
       saveState();
       renderLeave();
       renderApproval();
-      toast(act === 'approve' ? '已批准，该生请假成功' : '已驳回该申请', act === 'approve' ? 'ok' : 'warn');
+      toast('已批准，该生请假成功', 'ok');
+      break;
+    }
+    case 'confirm-reject': {
+      var rid = el.getAttribute('data-id');
+      var rr = ($('reject-reason') ? $('reject-reason').value : '').trim();
+      if(!rr){ toast('请填写驳回理由', 'warn'); return; }
+      state.leaves.forEach(function(l){
+        if(l.id === rid){ l.status = '已驳回'; l.rejectReason = rr; }
+      });
+      closeModal();
+      saveState();
+      renderLeave();
+      renderApproval();
+      toast('已驳回该申请', 'warn');
       break;
     }
     case 'export':
@@ -2212,6 +2373,19 @@ document.addEventListener('click', function(e){
       break;
     case 'import':
       $('import-file').click();
+      break;
+    case 'confirm-import': {
+      var incoming = pendingImport;
+      pendingImport = null;
+      closeModal();
+      if(!incoming){ toast('没有待导入的数据', 'warn'); break; }
+      applyImport(incoming);
+      toast('备份已导入', 'ok');
+      break;
+    }
+    case 'cancel-import':
+      pendingImport = null;
+      closeModal();
       break;
     case 'reset-sample':
       if(state.profile.role !== 'student'){ toast('请在学生端操作', 'warn'); return; }
@@ -2258,6 +2432,26 @@ document.addEventListener('keydown', function(e){
   }
 }, false);
 
+/* 课程真正写入：时间冲突确认后调用 */
+var pendingCourseSave = null;
+function saveCourseData(data, editId, name){
+  var msg;
+  if(editId){
+    var target = courseById(editId);
+    if(!target){ toast('该课程已不存在', 'warn'); closeModal(); renderAll(); return; }
+    for(var k in data){ if(Object.prototype.hasOwnProperty.call(data, k)) target[k] = data[k]; }
+    msg = '课程已更新：' + name;
+  }else{
+    data.id = uid();
+    state.courses.push(data);
+    msg = '课程已添加：' + name;
+  }
+  saveState();
+  closeModal();
+  renderAll();
+  toast(msg, 'ok');
+}
+
 /* 课程表单提交 */
 document.addEventListener('submit', function(e){
   var form = e.target;
@@ -2267,6 +2461,8 @@ document.addEventListener('submit', function(e){
     var fd = new FormData(form);
     var name = String(fd.get('name') || '').trim();
     if(!name){ toast('请填写课程名称', 'warn'); return; }
+    var st = String(fd.get('start') || ''), et = String(fd.get('end') || '');
+    if(!st || !et || st >= et){ toast('结束时间必须晚于开始时间', 'warn'); return; }
     var data = {
       name: name,
       day: Number(fd.get('day')),
@@ -2277,21 +2473,20 @@ document.addEventListener('submit', function(e){
       building: String(fd.get('building') || '').trim()
     };
     var editId = String(fd.get('courseId') || '');
-    var msg;
-    if(editId){
-      var target = courseById(editId);
-      if(!target){ toast('该课程已不存在', 'warn'); closeModal(); renderAll(); return; }
-      for(var k in data){ if(Object.prototype.hasOwnProperty.call(data, k)) target[k] = data[k]; }
-      msg = '课程已更新：' + name;
-    }else{
-      data.id = uid();
-      state.courses.push(data);
-      msg = '课程已添加：' + name;
+    var conflicts = state.courses.filter(function(c){
+      return c.id !== editId && Number(c.day) === data.day &&
+             String(c.start) < data.end && data.start < String(c.end);
+    });
+    if(conflicts.length){
+      pendingCourseSave = { data:data, editId:editId, name:name };
+      openModal('上课时间冲突',
+        '<p style="margin:0">与「' + esc(conflicts[0].name) + '」（' +
+        esc(conflicts[0].start) + '-' + esc(conflicts[0].end) + '）时间重叠，确定要保存吗？</p>',
+        '<button class="btn sec" data-act="close-modal">取消</button>' +
+        '<button class="btn" data-act="confirm-save-course">仍然保存</button>');
+      return;
     }
-    saveState();
-    closeModal();
-    renderAll();
-    toast(msg, 'ok');
+    saveCourseData(data, editId, name);
     return;
   }
 
@@ -2372,8 +2567,9 @@ $('import-file').addEventListener('change', function(e){
   e.target.value = '';
 }, false);
 
-/* 笔记筛选 */
+/* 笔记筛选与搜索 */
 $('note-filter').addEventListener('change', renderNotes, false);
+$('note-search').addEventListener('input', renderNotes, false);
 
 /* 选好关联课程后，自动带出该课程的任课老师 */
 $('lv-course').addEventListener('change', function(){

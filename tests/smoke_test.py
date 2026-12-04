@@ -30,11 +30,18 @@ def norm(key):
     return re.sub(r'[\s\-—_·./\\()（）【】\[\]]', '', str(key or '').lower())
 
 
-def fake_find_building(key, buildings):
+def fake_find_building(key, buildings, aliases=None):
     """复刻 index.html 中 findBuilding() 的匹配规则，用于校验失败/成功路径。"""
     k = norm(key)
     if not k:
         return None
+    aliases = aliases or {}
+    # 0. 别名先解析（羽毛球馆 / 操场 → D2 等）
+    if k in aliases:
+        wanted = norm(aliases[k])
+        for b in buildings:
+            if norm(b.get('id', '')) == wanted:
+                return b
     for b in buildings:
         pool = [b.get('id', ''), b.get('short', ''), b.get('name', ''), b.get('sub', '')]
         if any(norm(x) == k for x in pool if x):
@@ -42,11 +49,19 @@ def fake_find_building(key, buildings):
     for b in buildings:
         id_, short = norm(b.get('id', '')), norm(b.get('short', ''))
         name, sub = norm(b.get('name', '')), norm(b.get('sub', ''))
+        # 类别包含输入时要求关键词至少 2 字，避免输入单字「教」命中所有教学楼
         if ((id_ and id_ in k) or (short and short in k) or
                 (name and name in k) or (sub and sub in k) or
-                (name and k in name) or (sub and k in sub)):
+                (name and len(k) >= 2 and k in name) or
+                (sub and len(k) >= 2 and k in sub)):
             return b
     return None
+
+
+def extract_aliases(text):
+    """从 index.html 的 BUILDING_ALIASES 提取别名表，避免测试与产品约定脱节。"""
+    chunk = text.split('var BUILDING_ALIASES = {', 1)[-1].split('};', 1)[0]
+    return dict(re.findall(r"'([^']+)':'([^']+)'", chunk))
 
 
 def extract_buildings(text):
@@ -62,6 +77,7 @@ def extract_buildings(text):
 
 def main():
     text = read_html()
+    aliases = extract_aliases(text)
     print('SMOKE TEST - 校园课程地图导览系统')
     print('-' * 46)
 
@@ -71,7 +87,7 @@ def main():
     check('T3 悬浮课程卡渲染函数', 'function renderFloatCards()' in text and "className = 'fstack'" in text)
     buildings = extract_buildings(text)
     check('T4 建筑数据齐全（>=20 栋）', len(buildings) >= 20, '提取到 %d 栋' % len(buildings))
-    check('T5 C5 公共教学楼可匹配', fake_find_building('C5', buildings) is not None)
+    check('T5 C5 公共教学楼可匹配', fake_find_building('C5', buildings, aliases) is not None)
 
     m = re.search(r"name:'体育俱乐部1'[^\n]*building:'([^']+)'", text)
     pe_building = m.group(1) if m else None
@@ -82,7 +98,7 @@ def main():
     # ---- 失败路径 ----
     check('F1 找不到教学楼的提示存在', '未在地图中找到' in text)
     check('F2 空节次被拦截', '请选择请假节次' in text and 'function selectedPeriods()' in text)
-    check('F3 不存在的大楼匹配不到建筑', fake_find_building('不存在的大楼', buildings) is None)
+    check('F3 不存在的大楼匹配不到建筑', fake_find_building('不存在的大楼', buildings, aliases) is None)
     check('F4 假实现降级文字存在', '已用本地规则润色' in text)
 
     passed = sum(results)
