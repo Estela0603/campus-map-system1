@@ -64,7 +64,7 @@ def main():
     print('命令: python scripts/gate.py')
     results = []
     results.append(('G1 改动范围', run('G1 改动范围', [PY, 'scripts/check_scope.py'])))
-    results.append(('G2 冒烟测试', run('G2 冒烟测试 - 12 项', [PY, 'tests/smoke_test.py'])))
+    results.append(('G2 冒烟测试', run('G2 冒烟测试 - 13 项', [PY, 'tests/smoke_test.py'])))
     results.append(('G3 契约测试', run('G3 契约测试 - 6 项', [PY, 'tests/contract_test.py'])))
     results.append(('G4 密钥扫描', g4_secret_scan()))
     print('\n' + '=' * 46)
