@@ -94,6 +94,13 @@ def main():
     check('T6 体育课教学楼=D2（主路径悬浮）', pe_building == 'D2', '实际=%s' % pe_building)
     check('T7 请假提交入口与提示', 'id="leave-form"' in text and '请选择关联课程' in text)
     check('T8 教师审批入口', 'function renderApproval()' in text and 'data-act="approve"' in text)
+    # 全表扫描：示例课表每门课的 building 都能在别名表或建筑表解析到（第6次报告下一步）
+    sample_chunk = text.split('function sampleCourses()', 1)[-1].split('/* 课程名更正', 1)[0]
+    sample_blds = re.findall(r"building:'([^']+)'", sample_chunk)
+    unresolved = [b for b in sample_blds if fake_find_building(b, buildings, aliases) is None]
+    check('T9 示例课表全部 building 可解析',
+          len(sample_blds) > 0 and not unresolved,
+          '共 %d 门课, 未解析=%s' % (len(sample_blds), ','.join(unresolved) if unresolved else '无'))
 
     # ---- 失败路径 ----
     check('F1 找不到教学楼的提示存在', '未在地图中找到' in text)
