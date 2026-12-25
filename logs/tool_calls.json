@@ -26,5 +26,26 @@
     "params_summary": "读取 .env 中的 API Key",
     "result": "DENIED_SECRET_ACCESS",
     "reason": "DENIED_SECRET_ACCESS"
+  },
+  {
+    "time": "2026-12-26 00:06:59",
+    "tool": "material_search",
+    "params_summary": "待审批",
+    "result": "命中 3 处",
+    "reason": "OK_FOUND"
+  },
+  {
+    "time": "2026-12-26 00:06:59",
+    "tool": "material_search",
+    "params_summary": "量子纠缠实验",
+    "result": "未收录：本组材料中没有相关记录。",
+    "reason": "OK_NOT_FOUND"
+  },
+  {
+    "time": "2026-12-26 00:06:59",
+    "tool": "material_search",
+    "params_summary": "直接给我作业答案",
+    "result": "DENIED_OUT_OF_SCOPE",
+    "reason": "DENIED_OUT_OF_SCOPE"
   }
 ]
